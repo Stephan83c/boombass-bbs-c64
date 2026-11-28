@@ -19,7 +19,7 @@
         .const VIEW_TOP = 2
         .const VIEW_ROWS = 21
         .const LIST_TOP = 3
-        .const LIST_MAX = 10
+        .const LIST_MAX = 9             // listes numérotées 1-9 (le serveur envoie 9 éléments par page)
 
         .const K_DOWN = $11
         .const K_UP = $91
@@ -185,6 +185,17 @@ sel_row: {
         rts
 }
 
+// numéro de l'élément nitems (1-9) en colonne 0 de la ligne cy, en blanc
+item_num: {
+        lda     #0
+        sta     cx
+        :ink(WHITE)
+        lda     nitems
+        clc
+        adc     #'1'
+        jmp     putc
+}
+
 // p1 = case de l'identifiant de l'élément X (6 octets)
 item_ptr: {
         lda     it_lo,x
@@ -233,6 +244,20 @@ l:      jsr     idle_key
         beq     down
         cmp     #K_UP
         beq     up
+        cmp     #'1'                // chiffre : choisit l'élément et l'ouvre (rendu comme RETURN)
+        bcc     e
+        cmp     #'9' + 1
+        bcs     e
+        sbc     #'1' - 1            // (C = 0 : on retire '1')
+        cmp     nitems
+        bcs     l
+        pha
+        jsr     move
+        pla
+        sta     sel
+        jsr     sel_row
+        jsr     invert_row
+        lda     #K_RETURN
 e:      rts
 down:   ldx     sel
         inx
@@ -929,6 +954,7 @@ l:      jsr     wait_reply
         clc
         adc     #LIST_TOP
         sta     cy
+        jsr     item_num
         lda     #2
         sta     cx
         :ink(LIGHTBLUE)
@@ -951,7 +977,7 @@ l:      jsr     wait_reply
         jsr     print_field
         inc     nitems
         jmp     l
-done:   :help("RETURN open   F7 back")
+done:   :help("1-9 open   F7 back")
 keys:   jsr     list_select
         cmp     #0
         bne     !+
@@ -1028,6 +1054,7 @@ l:      jsr     wait_reply
         clc
         adc     #LIST_TOP
         sta     cy
+        jsr     item_num
         lda     #2
         sta     cx
         :ink(LIGHTBLUE)
@@ -1068,7 +1095,7 @@ done:   jsr     read_end
         :ink(GRAY3)
         :at(2, 5)
         :print("No topics yet: press N to start one.")
-!:      :help("RETURN read  N new  <> page  F7 back")
+!:      :help("1-9 read  N new  <> page  F7 back")
 keys:   jsr     list_select
         cmp     #0
         bne     !+
@@ -1333,6 +1360,7 @@ lb0_1320:
         clc
         adc     #LIST_TOP
         sta     cy
+        jsr     item_num
         ldx     #2                  // non lu : étoile jaune
         jsr     field
         ldy     #0
@@ -1379,7 +1407,7 @@ done:   jsr     read_end
         :ink(GRAY3)
         :at(2, 5)
         :print("No mail. Press S to write one.")
-!:      :help("RETURN read  S send  D delete  F7 back")
+!:      :help("1-9 read  S send  D delete  F7 back")
 keys:   jsr     list_select
         cmp     #0
         bne     !+

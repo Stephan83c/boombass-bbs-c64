@@ -29,10 +29,10 @@ CHAT_MAX = 72
 LIGNE_MAX = 160       # octets par ligne reçue
 SALLES = ["lobby", "c64", "sid"]
 HISTO_CHAT = 10
-PAR_PAGE_SUJETS = 10
+PAR_PAGE_SUJETS = 9           # listes numérotées 1-9 sur le C64
 PAR_PAGE_MESSAGES = 5
-PAR_PAGE_COURRIER = 10
-PAR_PAGE_FICHIERS = 10
+PAR_PAGE_COURRIER = 9
+PAR_PAGE_FICHIERS = 9
 OCTETS_PAR_X = 64
 TAILLE_FICHIER_MAX = 65535  # le C64 compte les octets sur 16 bits
 

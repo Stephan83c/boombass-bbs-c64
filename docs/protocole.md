@@ -60,7 +60,7 @@ Une connexion au même compte depuis ailleurs coupe l'ancienne (`BYE|LOGGED IN E
 | Client | Réponse |
 |---|---|
 | `FORUMS` | `F|id|sujets|date du dernier message|nom` … `END` |
-| `TOPICS|forum|page` | `T|id|réponses|auteur|date|titre` … `END|page|pages` (10 sujets par page, plus récent d'abord) |
+| `TOPICS|forum|page` | `T|id|réponses|auteur|date|titre` … `END|page|pages` (9 sujets par page, plus récent d'abord) |
 | `READ|sujet|page` | `T|...` (en-tête du sujet), puis pour chaque message `P|id|auteur|date` suivi de ses lignes `B|texte`, puis `END|page|pages` (5 messages par page ; page 0 = dernière page) |
 | `POST|forum|titre` + texte | `OK|id du sujet` |
 | `REPLY|sujet` + texte | `OK|id du message` |
@@ -73,7 +73,7 @@ ne répond qu'après `END`. `ABORT` à la place de `END` annule (`OK`). Pendant 
 
 | Client | Réponse |
 |---|---|
-| `MAIL|page` | `M|id|lu (0/1)|expéditeur|date|objet` … `END|page|pages` (10 par page, plus récent d'abord) |
+| `MAIL|page` | `M|id|lu (0/1)|expéditeur|date|objet` … `END|page|pages` (9 par page, plus récent d'abord) |
 | `MREAD|id` | `M|...` puis `B|texte` … `END` (le courrier passe à « lu ») |
 | `SEND|destinataire|objet` + texte | `OK` ; le destinataire connecté reçoit `NOTE|NEW MAIL FROM pseudo` |
 | `MDEL|id` | `OK` |
@@ -94,7 +94,7 @@ Arrivées et départs : `CHAT|*|bob joined` / `CHAT|*|bob left` (`*` n'est jamai
 | Client | Réponse |
 |---|---|
 | `WHO` | `U|pseudo|lieu` … `END` (lieu : `menu`, `chat:salle`) |
-| `FILES|page` | `D|id|taille|nom|description` … `END|page|pages` (10 par page) |
+| `FILES|page` | `D|id|taille|nom|description` … `END|page|pages` (9 par page) |
 | `GET|id` | `X|hex` (64 octets par ligne, 128 chiffres hexadécimaux majuscules) … `END|taille|somme` |
 
 `somme` = somme de tous les octets modulo 65536, en décimal. Les fichiers sont choisis par le sysop (dossier `files/`

@@ -235,6 +235,7 @@ l:      jsr     wait_reply
         clc
         adc     #LIST_TOP
         sta     cy
+        jsr     item_num
         lda     #2
         sta     cx
         :ink(LIGHTBLUE)
@@ -267,7 +268,7 @@ done:   jsr     read_end
         :ink(GRAY3)
         :at(2, 5)
         :print("No files yet.")
-!:      :help("RETURN download  <> page  F7 back")
+!:      :help("1-9 download  <> page  F7 back")
 keys:   jsr     list_select
         cmp     #0
         bne     !+
