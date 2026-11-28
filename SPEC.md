@@ -76,7 +76,12 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
 
 1. ~~Protocole + serveur Python + tests~~ **fait le 2026-11-28** : `server/` (comptes, forums, courrier, chat,
    fichiers), 14 tests pytest de bout en bout par TCP. Test à la main : `nc localhost 6464`.
-2. Client C64 : connexion, login, menu, chat (prouve la connexion permanente et les messages non sollicités).
+2. ~~Client C64 : connexion, login, menu, chat~~ **fait le 2026-11-28** (`c64/`, Kick Assembler, `build/bbs.prg` 6,4 Ko,
+   v0.1). Vérifié sur le C64U face au serveur local (port 6464) : création de compte, mauvais mot de passe, login,
+   qui est en ligne, chat avec un client PC (envoi, réception, arrivées, coupure aux mots, historique), changement de
+   salle F1, retour F7, déconnexion propre Q (UCI au repos), reconnexion et reconnexion du compte automatiques après
+   un arrêt du serveur, coupure « connecté ailleurs ». Non vérifié : PING de maintien après 5 min sans activité.
+   Frappe simulée : `c64/tools/tape.py`.
 3. Forums et messages privés (listes, lecteur, éditeur).
 4. Fichiers vers la SD.
 5. Endurance et pannes (proxy `panne.py`), sécurité, déploiement sur le VPS (avec l'utilisateur), release.

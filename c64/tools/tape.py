@@ -1,0 +1,19 @@
+"""c64/tools/tape.py : tests sur le vrai C64U. tape.py TEXTE... : tape du texte sur le C64U (minuscules par défaut, \\r = RETURN, {F1} {F7} {STOP} {DEL})."""
+import sys, time
+sys.path.insert(0, "/home/mbird/Projet_C64/BaseC64/code-reutilisable/outils-pc")
+import ultimate as u
+SPE = {"{F1}": 0x85, "{F7}": 0x88, "{STOP}": 0x03, "{DEL}": 0x14, "{RET}": 0x0D}
+def codes(t):
+    i = 0
+    while i < len(t):
+        for k, v in SPE.items():
+            if t.startswith(k, i):
+                yield v; i += len(k); break
+        else:
+            c = t[i]; i += 1
+            if c.isalpha(): yield ord(c.upper()) | (0x80 if c.isupper() else 0)
+            else: yield ord(c)
+for c in codes(" ".join(sys.argv[1:])):
+    while u.lire(0xC6, 1)[0] != 0: time.sleep(0.05)
+    u.ecrire(0x0277, bytes([c])); u.ecrire(0xC6, b"\x01")
+    time.sleep(0.08)
