@@ -1,0 +1,490 @@
+// Fichiers : liste (FILES), téléchargement (GET) écrit au fil de l'eau sur la carte SD (ou la clé USB) par la
+// Command Interface DOS (cible $01, BaseC64/ultimate.md). Dossier : /SD/BBS (créé au besoin), sinon /USB1/BBS.
+
+        .const DOS_CD = $11
+        .const DOS_MKDIR = $16
+        .const DOS_OPEN = $02
+        .const DOS_CLOSE = $03
+        .const DOS_WRITE = $05
+        .const ATTR_WRITE = $0A         // écriture + création (écrase un fichier existant)
+
+// commande DOS : cmd[1..X-1] déjà rempli. C = 1 si accepté. (20 s : une commande DOS peut attendre ~8 s)
+dos_exec: {
+        lda     #$01
+        sta     cmd
+        :setlim(20 * T_SEC)
+        jmp     uci_exec
+}
+
+// cmd[1] = A, puis le texte p0 (fini par 0) à partir de cmd[Y] ; exécute. C = 1 si accepté.
+dos_path: {
+        sta     cmd + 1
+        sty     dp_off
+        ldy     #0
+l:      lda     (p0),y
+        beq     e
+        sty     ysave
+        pha
+        tya
+        clc
+        adc     dp_off
+        tax
+        pla
+        sta     cmd,x
+        ldy     ysave
+        iny
+        bne     l
+e:      tya
+        clc
+        adc     dp_off
+        tax
+        jmp     dos_exec
+}
+dp_off: .byte 0
+
+        .macro dos_cd(s) {
+        lda     #<s
+        sta     p0
+        lda     #>s
+        sta     p0 + 1
+        lda     #DOS_CD
+        ldy     #2
+        jsr     dos_path
+        }
+
+// Dossier de téléchargement : /SD/BBS ou /USB1/BBS (créé s'il manque). C = 1 si prêt ; dl_root = racine choisie.
+dos_folder: {
+        :dos_cd(d_sd)
+        bcc     usb
+        lda     #<d_sd
+        sta     dl_root
+        lda     #>d_sd
+        sta     dl_root + 1
+        jmp     sub
+usb:    lda     uci_bloquee
+        bne     ko
+        :dos_cd(d_usb)
+        bcc     ko
+        lda     #<d_usb
+        sta     dl_root
+        lda     #>d_usb
+        sta     dl_root + 1
+sub:    :dos_cd(d_bbs)
+        bcs     ok
+        lda     uci_bloquee
+        bne     ko
+        lda     #<d_bbs             // CREATE_DIR BBS, puis on y entre
+        sta     p0
+        lda     #>d_bbs
+        sta     p0 + 1
+        lda     #DOS_MKDIR
+        ldy     #2
+        jsr     dos_path
+        :dos_cd(d_bbs)
+        bcc     ko
+ok:     sec
+        rts
+ko:     clc
+        rts
+}
+d_sd:   .text   "/SD"
+        .byte   0
+d_usb:  .text   "/USB1"
+        .byte   0
+d_bbs:  .text   "BBS"
+        .byte   0
+
+// ouvre en écriture le fichier dont le nom est en p0. C = 1 si accepté.
+dos_create: {
+        lda     #ATTR_WRITE
+        sta     cmd + 2
+        lda     #DOS_OPEN
+        ldy     #3
+        jmp     dos_path
+}
+
+// écrit les dl_n octets de dbuf. C = 1 si accepté (WRITE_DATA peut répondre sans statut).
+dos_write: {
+        lda     #DOS_WRITE
+        sta     cmd + 1
+        lda     #0
+        sta     cmd + 2
+        sta     cmd + 3
+        ldx     #0
+l:      cpx     dl_n
+        beq     go
+        lda     dbuf,x
+        sta     cmd + 4,x
+        inx
+        bne     l
+go:     txa
+        clc
+        adc     #4
+        tax
+        jsr     dos_exec
+        bcs     e
+        lda     uci_bloquee
+        bne     ko
+        lda     stat_n              // pas de statut : accepté
+        bne     ko
+        sec
+        rts
+ko:     clc
+e:      rts
+}
+
+dos_close: {
+        lda     #DOS_CLOSE
+        sta     cmd + 1
+        ldx     #2
+        jmp     dos_exec
+}
+
+// ---------------------------------------------------------------- nombres
+
+// num (16 bits) écrit en décimal
+print_word: {
+        lda     #0
+        sta     pw_any
+        ldx     #0
+d:      ldy     #0                  // chiffre = nombre de soustractions de pw_tab[x]
+l:      lda     num
+        sec
+        sbc     pw_lo,x
+        pha
+        lda     num + 1
+        sbc     pw_hi,x
+        bcc     done
+        sta     num + 1
+        pla
+        sta     num
+        iny
+        bne     l
+done:   pla
+        tya
+        bne     show
+        lda     pw_any
+        bne     show
+        cpx     #4
+        bne     next
+show:   tya
+        ora     #'0'
+        jsr     putc
+        lda     #1
+        sta     pw_any
+next:   inx
+        cpx     #5
+        bne     d
+        rts
+}
+pw_lo:  .byte <10000, <1000, <100, <10, <1
+pw_hi:  .byte >10000, >1000, >100, >10, >1
+pw_any: .byte 0
+
+// A = chiffre hexadécimal ASCII -> 0-15
+hexval: {
+        cmp     #'A'
+        bcc     dig
+        sbc     #'A' - 10
+        rts
+dig:    sec
+        sbc     #'0'
+        rts
+}
+
+// ---------------------------------------------------------------- écran des fichiers
+
+files: {
+        jsr     sync
+        bcs     !+
+        jmp     connection_lost
+!:      jsr     tx_reset
+        :tx("FILES|")
+        lda     cur_page
+        jsr     tx_byte
+        jsr     send_tx
+        jsr     header
+        :ink(WHITE)
+        :at(14, 0)
+        :print("downloads")
+        lda     #0
+        sta     nitems
+l:      jsr     wait_reply
+        bcs     !+
+        jmp     connection_lost
+!:      jsr     is_end
+        bcc     !+
+        jmp     done
+!:      cmp     #'D'
+        bne     l
+        lda     nitems
+        cmp     #LIST_MAX
+        bcs     l
+        jsr     keep_id             // D|id|taille|nom|description
+        ldx     nitems
+        lda     fl_lo,x
+        sta     p1
+        lda     fl_hi,x
+        sta     p1 + 1
+        ldx     #3
+        jsr     field
+        ldy     #16
+        jsr     copy_field
+        lda     nitems
+        asl
+        clc
+        adc     #LIST_TOP
+        sta     cy
+        lda     #2
+        sta     cx
+        :ink(WHITE)
+        ldx     #3
+        jsr     field
+        ldx     #16
+        jsr     print_field
+        lda     #22
+        sta     cx
+        :ink(GRAY2)
+        ldx     #2
+        jsr     field
+        ldx     #6
+        jsr     print_field
+        :print(" bytes")
+        inc     cy
+        lda     #4
+        sta     cx
+        :ink(GRAY3)
+        ldx     #4
+        jsr     field
+        ldx     #34
+        jsr     print_field
+        inc     nitems
+        jmp     l
+done:   jsr     read_end
+        jsr     show_page
+        lda     nitems
+        bne     !+
+        :ink(GRAY3)
+        :at(2, 5)
+        :print("No files yet.")
+!:      :help("RETURN download  <> page  F7 back")
+keys:   jsr     list_select
+        cmp     #0
+        bne     !+
+        jmp     connection_lost
+!:      cmp     #K_RETURN
+        beq     get
+        cmp     #K_RIGHT
+        beq     next
+        cmp     #K_LEFT
+        beq     prev
+        cmp     #K_F7
+        beq     back
+        cmp     #K_STOP
+        bne     keys
+back:   jmp     menu
+next:   lda     cur_page
+        cmp     cur_pages
+        bcs     keys
+        inc     cur_page
+        lda     #0
+        sta     sel
+        jmp     files
+prev:   lda     cur_page
+        cmp     #2
+        bcc     keys
+        dec     cur_page
+        lda     #0
+        sta     sel
+        jmp     files
+get:    lda     nitems
+        beq     keys
+        jmp     download
+}
+
+// p0 = nom du fichier choisi
+sel_name: {
+        ldx     sel
+        lda     fl_lo,x
+        sta     p0
+        lda     fl_hi,x
+        sta     p0 + 1
+        rts
+}
+
+// texte en p0 (fini par 0) ajouté à dl_tmp
+dt_str: {
+        ldy     #0
+l:      lda     (p0),y
+        beq     e
+        sty     ysave2
+        jsr     dt_char
+        ldy     ysave2
+        iny
+        bne     l
+e:      rts
+}
+
+// note composée : dl_tmp
+note_tmp: {
+        lda     #<dl_tmp
+        sta     p0
+        lda     #>dl_tmp
+        sta     p0 + 1
+        jmp     show_note
+}
+
+// Téléchargement du fichier choisi vers <racine>/BBS/<nom>
+download: {
+        jsr     dt_reset            // « Download name? (Y/N) »
+        :dt_text("Download ")
+        jsr     sel_name
+        jsr     dt_str
+        :dt_text("? (Y/N)")
+        jsr     note_tmp
+        jsr     idle_key
+        cmp     #0
+        bne     !+
+        jmp     connection_lost
+!:      jsr     upkey
+        cmp     #'Y'
+        beq     !+
+        jmp     files
+!:      jsr     sync
+        bcs     !+
+        jmp     connection_lost
+!:      :note("Opening the folder...")
+        jsr     dos_folder
+        bcs     !+
+        :note("No SD card or USB stick (folder BBS).")
+        jmp     fail
+!:      jsr     sel_name
+        jsr     dos_create
+        bcs     !+
+        :note("Cannot create the file.")
+        jmp     fail
+!:      jsr     tx_reset
+        :tx("GET|")
+        jsr     tx_sel_id
+        jsr     send_tx
+        lda     #0
+        sta     dl_got
+        sta     dl_got + 1
+        sta     dl_sum
+        sta     dl_sum + 1
+        sta     dl_err
+l:      jsr     wait_reply
+        bcs     !+
+        jsr     dos_close           // connexion perdue : fichier fermé (incomplet)
+        jmp     connection_lost
+!:      lda     line
+        cmp     #'X'
+        beq     data
+        jsr     dos_close
+        jsr     is_end
+        bcc     lb0_385
+        jmp     end
+lb0_385:
+        jsr     show_err            // ERR
+        jmp     fail
+data:   ldy     #2                  // X|hex : décodage dans dbuf
+        ldx     #0
+dl_hex: lda     line,y
+        beq     dl_dec
+        jsr     hexval
+        asl
+        asl
+        asl
+        asl
+        sta     dl_b
+        iny
+        lda     line,y
+        beq     dl_dec
+        jsr     hexval
+        ora     dl_b
+        sta     dbuf,x
+        clc                         // somme et compte
+        adc     dl_sum
+        sta     dl_sum
+        bcc     !+
+        inc     dl_sum + 1
+!:      inc     dl_got
+        bne     !+
+        inc     dl_got + 1
+!:      inx
+        iny
+        cpx     #64
+        bne     dl_hex
+dl_dec: stx     dl_n
+        lda     dl_err              // après une erreur d'écriture on lit la suite sans écrire
+        bne     prog
+        jsr     dos_write
+        bcs     prog
+        lda     #1
+        sta     dl_err
+prog:   :ink(YELLOW)                // progression
+        lda     #NOTE_MENU
+        tax
+        jsr     clrrows
+        :at(1, NOTE_MENU)
+        :print("Received ")
+        lda     dl_got
+        sta     num
+        lda     dl_got + 1
+        sta     num + 1
+        jsr     print_word
+        :print(" bytes")
+        jmp     l
+end:    lda     dl_err
+        beq     !+
+        :note("Write error on the card: file incomplete.")
+        jmp     fail
+!:      ldx     #1                  // END|taille|somme
+        jsr     field
+        jsr     parse_num
+        lda     num
+        cmp     dl_got
+        bne     bad
+        lda     num + 1
+        cmp     dl_got + 1
+        bne     bad
+        ldx     #2
+        jsr     field
+        jsr     parse_num
+        lda     num
+        cmp     dl_sum
+        bne     bad
+        lda     num + 1
+        cmp     dl_sum + 1
+        bne     bad
+        jsr     dt_reset            // « Saved: /SD/BBS/name »
+        :dt_text("Saved: ")
+        lda     dl_root
+        sta     p0
+        lda     dl_root + 1
+        sta     p0 + 1
+        jsr     dt_str
+        :dt_text("/BBS/")
+        jsr     sel_name
+        jsr     dt_str
+        jsr     note_tmp
+        jmp     wait
+bad:    :note("Transfer error: please try again.")
+fail:   lda     uci_bloquee
+        beq     wait
+        jmp     frozen
+wait:   jsr     sel_row             // reste sur la liste (message visible jusqu'à la prochaine action) ;
+        jsr     invert_row          // list_select redessine la barre : on l'enlève d'abord
+        jmp     files.keys
+}
+
+fl_lo:  .fill LIST_MAX, <(file_names + i * 17)
+fl_hi:  .fill LIST_MAX, >(file_names + i * 17)
+file_names: .fill LIST_MAX * 17, 0
+dl_root: .word 0
+dl_got: .word 0
+dl_sum: .word 0
+dl_n:   .byte 0
+dl_b:   .byte 0
+dl_err: .byte 0
+dbuf:   .fill 64, 0

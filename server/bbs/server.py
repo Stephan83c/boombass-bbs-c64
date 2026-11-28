@@ -34,6 +34,7 @@ PAR_PAGE_MESSAGES = 5
 PAR_PAGE_COURRIER = 10
 PAR_PAGE_FICHIERS = 10
 OCTETS_PAR_X = 64
+TAILLE_FICHIER_MAX = 65535  # le C64 compte les octets sur 16 bits
 
 
 @dataclass
@@ -463,7 +464,7 @@ class Session:
             nom, _, desc = ligne.partition("|")
             nom = nom.strip()
             chemin = self.hub.chemin(os.path.join("files", nom))
-            if NOM_FICHIER.fullmatch(nom) and os.path.isfile(chemin):
+            if NOM_FICHIER.fullmatch(nom) and os.path.isfile(chemin) and os.path.getsize(chemin) <= TAILLE_FICHIER_MAX:
                 liste.append((nom, nettoyer(desc.strip())[:30], os.path.getsize(chemin)))
         return liste
 

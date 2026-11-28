@@ -98,7 +98,7 @@ Arrivées et départs : `CHAT|*|bob joined` / `CHAT|*|bob left` (`*` n'est jamai
 | `GET|id` | `X|hex` (64 octets par ligne, 128 chiffres hexadécimaux majuscules) … `END|taille|somme` |
 
 `somme` = somme de tous les octets modulo 65536, en décimal. Les fichiers sont choisis par le sysop (dossier `files/`
-du serveur, index `files/index.txt` : `nom|description` par ligne). Noms : 1-16 caractères `a-z 0-9 . -`.
+du serveur, index `files/index.txt` : `nom|description` par ligne). Noms : 1-16 caractères `a-z 0-9 . -` ; 65 535 octets au plus (les autres ne sont pas proposés).
 
 ### Non sollicités (serveur → client)
 

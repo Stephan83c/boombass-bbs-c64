@@ -43,6 +43,7 @@ start:  sei
 #import "lines.asm"
 #import "ui.asm"
 #import "forums.asm"
+#import "files.asm"
 
 // ---------------------------------------------------------------- variables (dans le fichier, à zéro)
         .encoding "ascii"

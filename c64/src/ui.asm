@@ -570,8 +570,10 @@ items:  :ink(WHITE)
         :at(8, 13)
         :print("C")
         :at(8, 15)
-        :print("W")
+        :print("D")
         :at(8, 17)
+        :print("W")
+        :at(8, 19)
         :print("Q")
         :ink(LIGHTBLUE)
         :at(11, 9)
@@ -581,8 +583,10 @@ items:  :ink(WHITE)
         :at(11, 13)
         :print("Chat")
         :at(11, 15)
-        :print("Who's online")
+        :print("Downloads")
         :at(11, 17)
+        :print("Who's online")
+        :at(11, 19)
         :print("Log off")
 keys:   jsr     idle_key
         cmp     #0
@@ -598,6 +602,13 @@ keys:   jsr     idle_key
 !:      cmp     #'W'
         bne     !+
         jmp     who
+!:      cmp     #'D'
+        bne     !+
+        lda     #1
+        sta     cur_page
+        lda     #0
+        sta     sel
+        jmp     files
 !:      cmp     #'F'
         bne     !+
         lda     #0

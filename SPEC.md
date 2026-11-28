@@ -68,7 +68,7 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
 - **P2** Transfert des textes longs (messages, fichiers) : blocs de lignes avec fin `.` ou longueur annoncée ; débit
   et reprise. Taille maximale d'un message (mémoire du client).
 - **P3** Carte mémoire du client (code, tampons de chat/messages, éditeur) ; Kick Assembler.
-- **P5** Où ranger les identifiants et les téléchargements sur la SD (chemin fixe ou choisi).
+- **P5** Identifiants gardés sur la SD (connexion automatique, décision B2) : pas encore fait.
 - **P6** Tests : banc VICE impossible pour l'UCI → serveur local + C64U (port de test 6464 en local, comme SIDBox2),
   client PC en Python pour tester le serveur seul.
 
@@ -89,5 +89,9 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
    `READ|id|0` ajouté au serveur), pages de sujets 1/2, défilement d'un sujet de 60 lignes, courrier (envoi,
    notification, étoile non lu, lecture, réponse « Re: », effacement, compteur du menu). F7 ne déconnecte plus
    au menu (seul Q). Limite connue : pas de déplacement du curseur dans l'éditeur (correction = DEL).
-4. Fichiers vers la SD.
+4. ~~Fichiers vers la SD~~ **fait le 2026-11-28** (`c64/src/files.asm`, client 13,4 Ko). Menu D = Downloads ; écriture
+   au fil de l'eau (64 octets par WRITE_DATA, cible DOS `$01`) dans `/SD/BBS` (sinon `/USB1/BBS`), dossier créé par
+   CREATE_DIR `$16` (vérifié), fichier écrasé s'il existe (attribut `$0A`), taille et somme vérifiées. Vérifié sur le
+   C64U : 34 o et 13 365 o identiques relus par FTP, ~7,7 s pour 13 Ko (~1,7 Ko/s), écrasement, fichier > 64 Ko
+   masqué par le serveur. P5 réglé : dossier fixe `BBS` à la racine de la SD.
 5. Endurance et pannes (proxy `panne.py`), sécurité, déploiement sur le VPS (avec l'utilisateur), release.
