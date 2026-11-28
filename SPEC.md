@@ -98,4 +98,15 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
    « Logging in as … » 2 s (une touche = accueil), puis connexion seule ; refus du serveur = accueil avec le message.
    Accueil : « 4 Forget saved login » (fichier vidé). Vérifié sur le C64U (fichier relu par FTP, les trois cas).
    Thème (style SID Jukebox), titre « BBS » géant + « boombass.net », chiffres 1-9 dans les menus et les listes : faits.
-5. Endurance et pannes (proxy `panne.py`), sécurité, déploiement sur le VPS (avec l'utilisateur), release.
+5. **Pannes : faites le 2026-11-28** (proxy `c64/tools/panne.py`, banc `c64/tools/essai.sh`, C64U + serveur local).
+   Toutes réussies, le C64 revient seul au menu sans blocage de l'UCI : connexion (FIN/RST à l'acceptation, FIN et
+   silence à HELLO, RST et silence au LOGIN, enchaînés : 42 s), réponses coupées (FORUMS FIN/muet, TOPICS muet, READ RST),
+   chat (RST à SAY, JOIN muet), envoi d'un sujet coupé (aucun sujet à moitié en base), téléchargement coupé (FIN, muet)
+   puis téléchargement complet identique, serveur arrêté puis relancé, réponse au compte-gouttes (réussit), ligne de
+   300 octets sans fin de ligne (seul le 1er élément de la liste est perdu). Silence = détecté en 10 s, socket fermé par
+   le C64. Corrigé pendant les essais : listes tolérantes (seules END/ERR les terminent), reconnexion espacée 3 s, 10 s,
+   puis 20 s. Constat : juste après une salve d'une quinzaine de reconnexions, le FTP de l'Ultimate échouait (connexion
+   de données coupée) tant que le BBS était connecté ; revenu seul en une minute environ (sockets en cours de libération).
+   Endurance au repos : 6 min 20 s sans toucher au C64 (le serveur coupe après 5 min de silence) : 6 PING (un par
+   minute), aucune déconnexion, toujours au menu.
+5 bis. Pannes vérifiées ; restent : (proxy `panne.py`), sécurité, déploiement sur le VPS (avec l'utilisateur), release.
