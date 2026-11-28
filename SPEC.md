@@ -109,4 +109,4 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
    de données coupée) tant que le BBS était connecté ; revenu seul en une minute environ (sockets en cours de libération).
    Endurance au repos : 6 min 20 s sans toucher au C64 (le serveur coupe après 5 min de silence) : 6 PING (un par
    minute), aucune déconnexion, toujours au menu.
-5 bis. Pannes vérifiées ; restent : (proxy `panne.py`), sécurité, déploiement sur le VPS (avec l'utilisateur), release.
+5 bis. Restent : relecture sécurité du serveur, éditeur du scroller du jukebox (menu 7, via un point d'entrée local de web.py), déploiement sur le VPS (avec l'utilisateur, port 6480), release.
