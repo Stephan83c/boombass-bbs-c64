@@ -24,6 +24,7 @@
         .const num  = $10           // nombre lu (2)
         .const s0   = $12           // défilement du chat (2)
         .const s1   = $14           // (2)
+        .const dp   = $16           // tables de la visionneuse (2)
 
 :BasicUpstart2(start)
 
@@ -41,6 +42,7 @@ start:  sei
 #import "screen.asm"
 #import "lines.asm"
 #import "ui.asm"
+#import "forums.asm"
 
 // ---------------------------------------------------------------- variables (dans le fichier, à zéro)
         .encoding "ascii"
@@ -58,4 +60,4 @@ cmd:     .fill 128, 0               // commande UCI ; WDATA = cmd + 3 (120 octet
 rep:     .fill 128, 0
 ustat:   .fill 17, 0
 end_of_program:
-        .errorif end_of_program > $A000, "programme trop grand : " + toHexString(end_of_program)
+        .errorif end_of_program > DOC, "programme trop grand (recouvre la visionneuse) : " + toHexString(end_of_program)

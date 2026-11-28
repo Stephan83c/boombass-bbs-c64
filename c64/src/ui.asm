@@ -159,6 +159,8 @@ q:      sec
 
 main:   jsr     title_screen
 reconnect:
+        ldx     #$FF                // les écrans s'enchaînent par jmp : pile remise à zéro ici et au menu
+        txs
         lda     #0
         sta     dead
         sta     kicked
@@ -534,6 +536,8 @@ skip:   pla
 // ---------------------------------------------------------------- menu principal
 
 menu: {
+        ldx     #$FF
+        txs
         lda     #0
         sta     in_chat
         jsr     header
@@ -580,19 +584,11 @@ items:  :ink(WHITE)
         :print("Who's online")
         :at(11, 17)
         :print("Log off")
-        :ink(GRAY1)
-        :at(20, 9)
-        :print("(coming soon)")
-        :at(20, 11)
-        :print("(coming soon)")
 keys:   jsr     idle_key
         cmp     #0
         bne     !+
         jmp     connection_lost
-!:      cmp     #K_F7
-        bne     !+
-        jmp     logoff
-!:      jsr     upkey
+!:      jsr     upkey               // F7 ne déconnecte pas (touche « retour » partout ailleurs)
         cmp     #'Q'
         bne     !+
         jmp     logoff
@@ -603,11 +599,18 @@ keys:   jsr     idle_key
         bne     !+
         jmp     who
 !:      cmp     #'F'
-        beq     soon
-        cmp     #'M'
-        bne     keys
-soon:   :note("Coming in the next version.")
+        bne     !+
+        lda     #0
+        sta     sel
+        jmp     forums
+!:      cmp     #'M'
+        beq     !+
         jmp     keys
+!:      lda     #1
+        sta     cur_page
+        lda     #0
+        sta     sel
+        jmp     mail
 }
 
 // ---------------------------------------------------------------- qui est en ligne

@@ -61,7 +61,7 @@ Une connexion au même compte depuis ailleurs coupe l'ancienne (`BYE|LOGGED IN E
 |---|---|
 | `FORUMS` | `F|id|sujets|date du dernier message|nom` … `END` |
 | `TOPICS|forum|page` | `T|id|réponses|auteur|date|titre` … `END|page|pages` (10 sujets par page, plus récent d'abord) |
-| `READ|sujet|page` | `T|...` (en-tête du sujet), puis pour chaque message `P|id|auteur|date` suivi de ses lignes `B|texte`, puis `END|page|pages` (5 messages par page) |
+| `READ|sujet|page` | `T|...` (en-tête du sujet), puis pour chaque message `P|id|auteur|date` suivi de ses lignes `B|texte`, puis `END|page|pages` (5 messages par page ; page 0 = dernière page) |
 | `POST|forum|titre` + texte | `OK|id du sujet` |
 | `REPLY|sujet` + texte | `OK|id du message` |
 

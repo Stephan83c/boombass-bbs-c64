@@ -228,7 +228,11 @@ handle_push: {
         lda     in_chat             // CHAT : seulement dans l'écran de chat
         beq     r
         jmp     chat_add
-note:   ldx     #1
+note:   lda     line + 9            // NOTE|NEW MAIL ... : un courrier non lu de plus
+        cmp     #'M'
+        bne     !+
+        inc     unread
+!:      ldx     #1
         jsr     field
         jmp     show_note
 bye:    lda     #3

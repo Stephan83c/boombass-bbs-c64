@@ -82,6 +82,12 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
    salle F1, retour F7, déconnexion propre Q (UCI au repos), reconnexion et reconnexion du compte automatiques après
    un arrêt du serveur, coupure « connecté ailleurs ». Non vérifié : PING de maintien après 5 min sans activité.
    Frappe simulée : `c64/tools/tape.py`.
-3. Forums et messages privés (listes, lecteur, éditeur).
+3. ~~Forums et messages privés~~ **fait le 2026-11-28** (client v0.1, 11,6 Ko ; `c64/src/forums.asm`). Listes à curseur
+   (haut/bas, RETURN, gauche/droite = pages), visionneuse (haut/bas, ESPACE = page), éditeur « machine à écrire »
+   (on tape à la fin, RETURN, DEL remonte, coupure aux mots à 38 caractères, F1 envoie, F7 abandonne avec
+   confirmation). Vérifié sur le C64U : liste des forums, nouveau sujet, réponse (affichée sur la dernière page :
+   `READ|id|0` ajouté au serveur), pages de sujets 1/2, défilement d'un sujet de 60 lignes, courrier (envoi,
+   notification, étoile non lu, lecture, réponse « Re: », effacement, compteur du menu). F7 ne déconnecte plus
+   au menu (seul Q). Limite connue : pas de déplacement du curseur dans l'éditeur (correction = DEL).
 4. Fichiers vers la SD.
 5. Endurance et pannes (proxy `panne.py`), sécurité, déploiement sur le VPS (avec l'utilisateur), release.

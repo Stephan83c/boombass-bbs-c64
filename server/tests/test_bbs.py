@@ -169,6 +169,10 @@ async def test_pagination(bbs):
     p1, p2 = await a.cmd("TOPICS|2|1"), await a.cmd("TOPICS|2|2")
     assert len(p1) == 11 and p1[0].endswith("|Topic 11") and p1[-1] == "END|1|2"
     assert len(p2) == 3 and p2[-1] == "END|2|2"
+    for i in range(6):
+        await a.texte("REPLY|1", [f"reply {i}"])
+    dernier = await a.cmd("READ|1|0")
+    assert dernier[-1] == "END|2|2" and dernier[-2] == "B|reply 5"
 
 
 async def test_texte_abort_et_trop_long(bbs):

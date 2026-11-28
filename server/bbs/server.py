@@ -354,10 +354,12 @@ class Session:
         return [self.ligne_sujet(t) for t in rows] + [f"END|{page}|{n}"]
 
     async def c_read(self, args):
-        tid, page = int(args[0]), max(1, int(args[1]) if len(args) > 1 else 1)
+        tid, page = int(args[0]), int(args[1]) if len(args) > 1 else 1
         t = self.hub.base.sujet(tid)
         if not t:
             return erreur("NOTFOUND", "no such topic")
+        if page <= 0:                       # 0 = dernière page (après une réponse)
+            page = dbm.pages(t["replies"] + 1, PAR_PAGE_MESSAGES)
         rows, n = self.hub.base.messages(tid, page, PAR_PAGE_MESSAGES)
         lignes = [self.ligne_sujet(t)]
         for p in rows:
