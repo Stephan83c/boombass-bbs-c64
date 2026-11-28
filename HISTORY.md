@@ -1,0 +1,74 @@
+# Historique du BBS boombass.net
+
+BBS moderne pour C64 Ultimate : client maison en assembleur (Kick Assembler) sur le C64U, serveur Python (asyncio,
+bibliothèque standard) prévu sur le VPS boombass. Spécification : `SPEC.md` ; protocole : `docs/protocole.md`.
+
+## 2026-11-28 : naissance du projet, étapes 1 à 5 (une seule journée)
+
+### Le choix
+Recherche d'un nouveau projet C64 « en ligne ». Pistes passées en revue : navigateur Gemini/Gopher (Gemini impose TLS,
+donc une passerelle sur le VPS ; Gopher passe en clair), BBS telnet (les terminaux CCGMS/StrikeTerm existent déjà avec
+l'émulation modem de l'Ultimate). Choix de l'utilisateur : **« une espèce de BBS avec mon propre client »**. L'idée
+Gopher/Gemini reste dans un coin.
+
+Décisions : forums + messages privés + chat en direct + fichiers vers la SD (B1) ; pseudo + mot de passe (B2), en clair
+sur le réseau avec avertissement, haché scrypt côté serveur (B7) ; telnet plus tard (B3) ; interface en anglais (B4) ;
+minuscules (B5) ; serveur sur boombass, port prévu 6480 (B6) ; nom **boombass.net**.
+
+### Étape 1 : protocole et serveur (`e678e98`)
+Texte par lignes, champs séparés par `|`, une réponse par commande (ligne simple ou liste terminée par `END`), messages
+non sollicités `CHAT`/`NOTE`/`BYE` jamais au milieu d'une réponse (une réponse = un seul write). Alphabet du jeu
+minuscule du C64 (accents et symboles absents convertis par le serveur). Serveur : comptes, 5 forums, sujets et réponses,
+courrier, 3 salles de chat avec historique, qui est en ligne, fichiers choisis par le sysop (`files/index.txt`), limites
+anti-abus (connexions par IP, commandes/min, comptes par IP et par jour, échecs de connexion, mots et IP bannis), RST à la
+reconnexion du même compte. 14 tests pytest de bout en bout par TCP.
+
+### Étape 2 : client C64, chat (`27db3eb`)
+Réutilise `net.asm` du jukebox v2.0 (UCI, ouverture par nom d'hôte). Connexion permanente : les lectures UCI ne bloquent
+pas (« NO DATA: 11 »), le client interroge le socket dans sa boucle ; PING toutes les 60 s. Vérifié sur le C64U contre un
+serveur local : compte, chat avec un client PC, coupure aux mots, changement de salle, déconnexion propre, reconnexion et
+reconnexion du compte automatiques, « logged in elsewhere ».
+
+### Étape 3 : forums et courrier (`344cae9`)
+Listes à curseur, visionneuse avec défilement (texte en `$5000-$9FFF`, tables en `$B000`), éditeur « machine à écrire »
+(coupure aux mots à 38 caractères, F1 envoie, F7 abandonne). Serveur : `READ|id|0` = dernière page (pour afficher sa
+réponse). F7 ne déconnecte plus au menu (seul Q) après une fausse manœuvre en test.
+
+### Étape 4 : téléchargements (`4ac39df`)
+Écriture au fil de l'eau sur la SD par l'UCI DOS (cible `$01`) dans `/SD/BBS` (créé par CREATE_DIR `$16`, vérifié), somme
+de contrôle ; 13 Ko en ~7,7 s, fichiers identiques relus par FTP. Fichiers limités à 64 Ko.
+
+### Thème (`4b9de87` à `18ceb19`)
+Style « arc-en-ciel » du SID Jukebox choisi par l'utilisateur : titre géant animé (police minuscule de la ROM agrandie
+2 × 3, `tools/mkbig.py`), finalement **« BBS » géant + « boombass.net » normal, calé en haut à gauche** ; filets aux
+couleurs des vu-mètres du jukebox ; une couleur par pseudo dans le chat (le sien en jaune) ; chiffres 1-9 dans les menus
+et les listes (9 éléments par page). Écran déplacé en `$C000`, jeu de caractères en RAM `$C800`.
+**Bug** : `$D018 = $04` faisait lire le jeu en `$D000` : écran illisible sur le vrai C64, alors que mes captures étaient
+parfaites (l'outil relisait l'adresse supposée). Corrigé (`$02`) ; `tools/ecran_png.py` lit maintenant la configuration
+réelle du VIC. Leçon notée dans `BaseC64/bugs.md`.
+
+### Connexion automatique (`6cb2e27`)
+Après une connexion manuelle : « Log in automatically on this C64? » ; oui = `/SD/BBS/bbs.cfg` (`pseudo|motdepasse`).
+Au démarrage : « Logging in as … » 2 s (une touche = accueil), option « 4 Forget saved login ».
+Incident : un redéploiement avec le BBS encore connecté (F7 répétés arrêtés dans une liste) ; l'Ultimate a fermé le
+socket au lancement. D'où `tools/sortir.sh` (BASIC + déconnexion vue par le serveur + UCI au repos avant tout déploiement).
+
+### Étape 5 : pannes et endurance (`6d66b1c`)
+Proxy `tools/panne.py` (file de pannes : FIN/RST/silence/compte-gouttes/ligne parasite, à l'acceptation, à une commande ou
+après N octets) et banc `tools/essai.sh`. Tout passe sur le C64U : le client revient seul au menu, l'UCI ne se bloque
+jamais, un silence est détecté en 10 s. Ajouts : listes tolérantes aux lignes inattendues, reconnexion espacée (3, 10,
+puis 20 s). Constat : après ~15 reconnexions en 3 min, le FTP de l'Ultimate a échoué une minute (sockets en cours de
+libération). Endurance : 6 min 20 s au repos, un PING par minute, aucune déconnexion.
+
+### Lancer un programme (`800fa85`)
+Question de l'utilisateur : passer d'une appli à l'autre **sans toucher à la mémoire du jukebox**. Dans Downloads, R lance
+le fichier : lecture sur la SD en `$5000`, déconnexion propre, chargeur dans le tampon cassette (`src/launch.asm`), état
+propre (IOINIT, RESTOR, CINT, BASIC) puis RUN. Vérifié : le jukebox v2.0 téléchargé depuis le BBS démarre et joue.
+Bugs : pointeur du nom écrasé par le changement de dossier ; copie du chargeur en `dex/bpl` limitée à 128 octets (trouvé
+dans VICE avec `tests/runtest.asm`).
+
+## Reste à faire (au 2026-11-28)
+- Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
+  l'utilisateur ne veut rien dans la mémoire du jukebox (pas de v2.1).
+- Relecture sécurité du serveur ; mise en ligne sur boombass (port 6480, service systemd durci, accès SSH donné par
+  l'utilisateur) ; dépôt GitHub (adresse noreply) et release.
