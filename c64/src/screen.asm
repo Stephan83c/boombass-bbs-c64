@@ -1,6 +1,7 @@
 // Écran : jeu minuscule de la ROM, texte ASCII du protocole converti en codes écran, saisie d'une ligne.
 
-        .const SCREEN = $0400
+        .const SCREEN = $C000           // banque VIC 3 : écran $C000, jeu de caractères en RAM $C800
+        .const CHARSET = $C800
         .const COLRAM = $D800
         .const BLACK = 0
         .const WHITE = 1
@@ -45,8 +46,62 @@ screen_init: {
         lda     #BLACK
         sta     $D020
         sta     $D021
-        lda     #$17                // écran $0400, jeu minuscule de la ROM ($1800)
+        sei                         // jeu minuscule de la ROM ($D800) recopié en $C800
+        lda     #$33
+        sta     $01
+        ldx     #0
+l_ch:   .for (var k = 0; k < 8; k++) {
+        lda     $D800 + k * $100,x
+        sta     CHARSET + k * $100,x
+        }
+        inx
+        bne     l_ch
+        lda     #$36
+        sta     $01
+        cli
+        ldx     #0                  // glyphes du titre géant sur les codes libres
+l_bg:   lda     big_code,x
+        sta     s0                  // s0 = CHARSET + code * 8
+        lda     #0
+        sta     s0 + 1
+        .for (var k = 0; k < 3; k++) {
+        asl     s0
+        rol     s0 + 1
+        }
+        lda     s0 + 1
+        clc
+        adc     #>CHARSET
+        sta     s0 + 1
+        txa                         // s1 = big_chars + x * 8
+        sta     s1
+        lda     #0
+        sta     s1 + 1
+        .for (var k = 0; k < 3; k++) {
+        asl     s1
+        rol     s1 + 1
+        }
+        lda     s1
+        clc
+        adc     #<big_chars
+        sta     s1
+        lda     s1 + 1
+        adc     #>big_chars
+        sta     s1 + 1
+        ldy     #7
+!:      lda     (s1),y
+        sta     (s0),y
+        dey
+        bpl     !-
+        inx
+        cpx     #BIG_N
+        bne     l_bg
+        lda     $DD00               // banque VIC 3 ($C000-$FFFF)
+        and     #$FC
+        sta     $DD00
+        lda     #$02                // écran $C000 (bits 7-4 = 0), caractères $C800 (bits 3-1 = 1 : 2 Ko)
         sta     $D018
+        lda     #>SCREEN            // pour le KERNAL (curseur de l'éditeur d'écran, inutilisé)
+        sta     $0288
         lda     #$80                // SHIFT + C= ne change plus de jeu
         sta     $0291
         lda     #0
@@ -404,6 +459,8 @@ low:    ora     #$20
 no:     sec
         rts
 }
+
+#import "big.inc"
 
 // ---------------------------------------------------------------- tables, variables
 rowlo:  .fill 25, <(SCREEN + i * 40)

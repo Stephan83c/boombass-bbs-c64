@@ -6,47 +6,159 @@
 
 // ---------------------------------------------------------------- outils d'écran
 
-// écran vide + bandeau : « boombass.net » à gauche, version à droite, filet en ligne 1
+// ---------------------------------------------------------------- thème (style du SID Jukebox)
+// Fond noir, titre géant « boombass.net » dont l'arc-en-ciel défile (accueil et menu), filets arc-en-ciel,
+// textes bleu clair, touches en blanc, aides en gris.
+        .const LOGO_COL = (40 - BIG_W) / 2
+
+// écran vide + bandeau des écrans intérieurs : « boombass.net » en lettres de couleur, version à droite,
+// filet arc-en-ciel en ligne 1
 header: {
+        lda     #0
+        sta     logo_on
         :ink(WHITE)
         jsr     clrscr
         :at(1, 0)
-        :ink(LIGHTBLUE)
-        :print("boombass.net")
-        :at(40 - VTEXT.size() - 1, 0)
+        ldx     #0
+l:      lda     hd_text,x
+        beq     e
+        ldy     hd_col,x
+        sty     color
+        jsr     putc
+        inx
+        bne     l
+e:      :at(40 - VTEXT.size() - 1, 0)
         :ink(GRAY1)
         :print(VTEXT)
-        :ink(GRAY1)
         lda     #1
-        ldx     #$40                // filet horizontal
-        jsr     hline
+        jsr     rainbow_line
+        lda     #23                 // filet du bas (cadre des écrans intérieurs)
+        jsr     rainbow_line
         lda     #NOTE_MENU
         sta     note_row
         rts
 }
+hd_text: .text  "boombass.net"
+        .byte   0
+hd_col: .byte   10, 8, 7, 13, 3, 14, 4, 10, 1, 8, 7, 13
 
-// grand titre de l'écran de connexion
+// ligne A : filet dont la couleur change toutes les 5 colonnes (huit couleurs de l'arc-en-ciel)
+rainbow_line: {
+        ldx     #$40
+        jsr     hline               // (couleurs posées juste après)
+        ldy     #39
+l:      lda     rl_cols,y
+        sta     (clr),y
+        dey
+        bpl     l
+        rts
+}
+        .var rb = List().add(2, 8, 7, 5, 3, 14, 4, 10)
+rl_cols: .fill 40, rb.get(floor(i / 5))
+
+// titre géant en ligne A (3 lignes), couleurs animées ensuite par anim
+draw_logo: {
+        sta     logo_row
+        .for (var r = 0; r < 3; r++) {
+        lda     logo_row
+        clc
+        adc     #r
+        sta     cy
+        lda     #LOGO_COL
+        sta     cx
+        jsr     setpos
+        ldy     #0
+!:      lda     big_map + r * BIG_W,y
+        sta     (scr),y
+        iny
+        cpy     #BIG_W
+        bne     !-
+        }
+        lda     #1
+        sta     logo_on
+        jmp     logo_colors
+}
+
+// couleurs du titre : une couleur par lettre (2 colonnes), décalée de anim_ph
+logo_colors: {
+        lda     logo_row
+        sta     cy
+        lda     #LOGO_COL
+        sta     cx
+        jsr     setpos
+        ldy     #0
+l:      tya
+        lsr
+        clc
+        adc     anim_ph
+        and     #7
+        tax
+        lda     rainbow,x
+        sta     (clr),y
+        stx     xsave
+        tax                         // même couleur sur les 3 lignes
+        tya
+        pha
+        clc
+        adc     #40
+        tay
+        txa
+        sta     (clr),y
+        tya
+        clc
+        adc     #40
+        tay
+        txa
+        sta     (clr),y
+        pla
+        tay
+        iny
+        cpy     #BIG_W
+        bne     l
+        rts
+}
+
+// fait défiler l'arc-en-ciel du titre (appelé dans les attentes de touche) : un pas tous les 4/60 s
+anim: {
+        lda     logo_on
+        beq     r
+        lda     $A2                 // horloge du KERNAL (60 tops par seconde)
+        sec
+        sbc     anim_t
+        cmp     #4
+        bcc     r
+        lda     $A2
+        sta     anim_t
+        dec     anim_ph
+        lda     cx                  // la position d'écriture courante ne change pas
+        pha
+        lda     cy
+        pha
+        jsr     logo_colors
+        pla
+        sta     cy
+        pla
+        sta     cx
+r:      rts
+}
+
+// texte centré (ASCII littéral) en ligne y
+        .macro center(y, t) {
+        :at((40 - t.size()) / 2, y)
+        :print(t)
+        }
+
+// écran d'accueil (connexion, compte) : titre géant, filet, sous-titre
 title_screen: {
         jsr     header
-        :ink(WHITE)
-        :at(12, 5)
-        :print("boombass.net BBS")
-        :ink(GRAY3)
-        :at(6, 7)
-        :print("A modern BBS for the C64 Ultimate")
-        ldx     #0                  // filet arc-en-ciel sous le titre
-l:      lda     #$40
-        sta     SCREEN + 9 * 40 + 8,x
-        txa
-        lsr
-        lsr
-        and     #7
-        tay
-        lda     rainbow,y
-        sta     COLRAM + 9 * 40 + 8,x
-        inx
-        cpx     #24
-        bne     l
+        :ink(WHITE)                 // pas de bandeau : écran plein
+        jsr     clrscr
+        lda     #3
+        jsr     draw_logo
+        lda     #7
+        jsr     rainbow_line
+        :ink(LIGHTBLUE)
+        :center(9, "the BBS for the C64 Ultimate")
         rts
 }
 rainbow: .byte 2, 8, 7, 5, 3, 14, 4, 10
@@ -98,7 +210,8 @@ o:
 
 // Attend une touche en traitant le réseau. A = touche ; A = 0 si la connexion est perdue.
 idle_key: {
-l:      jsr     GETIN
+l:      jsr     anim
+        jsr     GETIN
         cmp     #0
         bne     got
         jsr     poll
@@ -140,7 +253,8 @@ e:      rts
 wait_or_q: {
         sta     wq_lim
         :tstart(t_wq)
-l:      jsr     GETIN
+l:      jsr     anim
+        jsr     GETIN
         jsr     upkey
         cmp     #'Q'
         beq     q
@@ -332,25 +446,27 @@ ko:     clc
 // C = 1 : connecté ; C = 0 : connexion perdue
 login_screen: {
 again:  jsr     title_screen
-        :ink(GRAY3)
-        :at(1, 11)
+        :ink(GRAY2)
+        :at(13, 11)
         :print("Online now: ")
         lda     online
         jsr     print_byte
         :ink(WHITE)
-        :at(8, 14)
+        :at(10, 14)
         :print("L")
-        :at(8, 15)
+        :at(10, 16)
         :print("R")
-        :at(8, 16)
+        :at(10, 18)
         :print("Q")
         :ink(LIGHTBLUE)
-        :at(11, 14)
+        :at(13, 14)
         :print("Log in")
-        :at(11, 15)
+        :at(13, 16)
         :print("Register a new account")
-        :at(11, 16)
+        :at(13, 18)
         :print("Quit")
+        lda     #23
+        jsr     rainbow_line
         lda     err_shown
         beq     keys
         lda     #0
@@ -535,14 +651,25 @@ skip:   pla
 
 // ---------------------------------------------------------------- menu principal
 
+        .var menu_keys = List().add("F", "M", "C", "D", "W", "Q")
+        .var menu_labels = List().add("Forums", "Mail", "Chat", "Downloads", "Who's online", "Log off")
+        .var menu_hints = List().add("talk about it", "private notes", "live rooms", "files for you", "who is here", "see you soon")
 menu: {
         ldx     #$FF
         txs
         lda     #0
         sta     in_chat
-        jsr     header
+        jsr     header              // titre géant en haut, comme l'accueil
         :ink(WHITE)
-        :at(1, 3)
+        jsr     clrscr
+        lda     #1
+        jsr     draw_logo
+        lda     #5
+        jsr     rainbow_line
+        :ink(GRAY2)
+        :center(24, "the BBS for the C64 Ultimate")
+        :ink(WHITE)
+        :at(6, 7)
         :print("Welcome, ")
         :ink(YELLOW)
         lda     #<nick
@@ -553,41 +680,33 @@ menu: {
         jsr     print_field
         :ink(WHITE)
         :print("!")
-        :ink(GRAY3)
-        :at(1, 5)
+        :at(6, 8)
         lda     unread
         bne     !+
+        :ink(LIGHTBLUE)
         :print("No new mail.")
         jmp     items
-!:      :print("New mail: ")
+!:      :ink(YELLOW)
         lda     unread
         jsr     print_byte
+        :print(" new mail")
 items:  :ink(WHITE)
-        :at(8, 9)
-        :print("F")
-        :at(8, 11)
-        :print("M")
-        :at(8, 13)
-        :print("C")
-        :at(8, 15)
-        :print("D")
-        :at(8, 17)
-        :print("W")
-        :at(8, 19)
-        :print("Q")
+        .for (var i = 0; i < 6; i++) {
+        :at(6, 11 + i * 2)
+        :print(menu_keys.get(i))
+        }
         :ink(LIGHTBLUE)
-        :at(11, 9)
-        :print("Forums")
-        :at(11, 11)
-        :print("Mail")
-        :at(11, 13)
-        :print("Chat")
-        :at(11, 15)
-        :print("Downloads")
-        :at(11, 17)
-        :print("Who's online")
-        :at(11, 19)
-        :print("Log off")
+        .for (var i = 0; i < 6; i++) {
+        :at(9, 11 + i * 2)
+        :print(menu_labels.get(i))
+        }
+        :ink(GRAY2)
+        .for (var i = 0; i < 6; i++) {
+        :at(23, 11 + i * 2)
+        :print(menu_hints.get(i))
+        }
+        lda     #23
+        jsr     rainbow_line
 keys:   jsr     idle_key
         cmp     #0
         bne     !+
@@ -655,7 +774,8 @@ lj10:
         sta     cx
         ldx     #1
         jsr     field
-        :ink(YELLOW)
+        jsr     nick_color
+        sta     color
         ldx     #12
         jsr     print_field
         lda     #18
@@ -697,14 +817,17 @@ lj12:
         sta     p0 + 1
         ldx     #8
         jsr     print_field
-        :ink(GRAY1)
         lda     #NOTE_CHAT
-        ldx     #$40
-        jsr     hline
+        jsr     rainbow_line
+        :ink(GRAY2)
         :at(1, NOTE_CHAT)
-        :print("F1 room  F7 back")
+        :print(" F1 room  F7 back ")
         lda     #NOTE_CHAT
         sta     note_row
+        :ink(BLACK)                 // lignes 23-24 : saisie (sans le filet du bas)
+        lda     #23
+        ldx     #24
+        jsr     clrrows
         :ink(GRAY3)
         :at(0, 23)
         :print(">")
@@ -838,7 +961,8 @@ chat_add: {
         jsr     putc
         jsr     print_wrap
         jmp     fin
-user:   :ink(CYAN)
+user:   jsr     nick_color
+        sta     color
         ldx     #12
         jsr     print_field
         lda     #':'
@@ -915,6 +1039,47 @@ adv:    inc     p0
 }
 pw_n:   .byte 0
 
+// A = couleur du pseudo en p0 (jusqu'à '|' ou 0) : jaune pour soi, sinon toujours la même couleur pour un même
+// pseudo (somme de ses lettres). Ne change pas p0.
+nick_color: {
+        lda     #0
+        sta     nc_sum
+        lda     #1
+        sta     nc_me
+        ldy     #0
+l:      lda     (p0),y
+        beq     e
+        cmp     #'|'
+        beq     e
+        cmp     nick,y
+        beq     !+
+        lda     #0
+        sta     nc_me
+        lda     (p0),y
+!:      clc
+        adc     nc_sum
+        sta     nc_sum
+        iny
+        cpy     #12
+        bne     l
+e:      lda     nick,y              // même longueur que son propre pseudo ?
+        beq     !+
+        lda     #0
+        sta     nc_me
+!:      lda     nc_me
+        beq     other
+        lda     #YELLOW
+        rts
+other:  lda     nc_sum
+        and     #7
+        tax
+        lda     nick_pal,x
+        rts
+}
+nick_pal: .byte CYAN, LIGHTGREEN, LIGHTRED, ORANGE, LIGHTBLUE, 4, GREEN, GRAY3
+nc_sum: .byte 0
+nc_me:  .byte 0
+
 room_lo: .byte <r_lobby, <r_c64, <r_sid
 room_hi: .byte >r_lobby, >r_c64, >r_sid
 r_lobby: .text "lobby"
@@ -926,6 +1091,10 @@ r_sid:  .text "sid"
 
 // ---------------------------------------------------------------- variables de l'interface
 note_row: .byte NOTE_MENU
+logo_on: .byte 0
+logo_row: .byte 0
+anim_t:  .byte 0
+anim_ph: .byte 0
 online:  .byte 0
 unread:  .byte 0
 have_creds: .byte 0

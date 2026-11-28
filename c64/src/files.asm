@@ -237,7 +237,7 @@ l:      jsr     wait_reply
         sta     cy
         lda     #2
         sta     cx
-        :ink(WHITE)
+        :ink(LIGHTBLUE)
         ldx     #3
         jsr     field
         ldx     #16

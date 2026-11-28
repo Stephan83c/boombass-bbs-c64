@@ -8,6 +8,7 @@
         .errorif SERVER_HOST == null, "serveur manquant : make SERVER=nom-ou-adresse"
 
         .encoding "ascii"
+#import "big_size.inc"
 
 // ---------------------------------------------------------------- page zéro (zone du BASIC, inutilisé : on ne
 // retourne pas au BASIC, on quitte par un reset)

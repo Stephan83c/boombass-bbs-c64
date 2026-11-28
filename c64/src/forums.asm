@@ -156,20 +156,26 @@ show_err: {
 
 // ---------------------------------------------------------------- liste à curseur (2 lignes par élément)
 
-// inverse la ligne A de l'écran
+// inverse la ligne A de l'écran ; toute la ligne prend la couleur du titre (colonne 2) : barre d'une seule couleur
 invert_row: {
         sta     cy
         lda     #0
         sta     cx
         jsr     setpos
+        ldy     #2
+        lda     (clr),y
+        sta     ir_col
         ldy     #39
 l:      lda     (scr),y
         eor     #$80
         sta     (scr),y
+        lda     ir_col
+        sta     (clr),y
         dey
         bpl     l
         rts
 }
+ir_col: .byte 0
 
 sel_row: {
         lda     sel
@@ -925,7 +931,7 @@ l:      jsr     wait_reply
         sta     cy
         lda     #2
         sta     cx
-        :ink(WHITE)
+        :ink(LIGHTBLUE)
         ldx     #4
         jsr     field
         ldx     #30
@@ -1024,7 +1030,7 @@ l:      jsr     wait_reply
         sta     cy
         lda     #2
         sta     cx
-        :ink(WHITE)
+        :ink(LIGHTBLUE)
         ldx     #5
         jsr     field
         ldx     #30
@@ -1185,10 +1191,6 @@ body:   ldx     #1
 done:   jsr     read_end
         lda     cur_page
         sta     read_page
-        :ink(GRAY1)
-        lda     #23
-        ldx     #$40
-        jsr     hline
         jsr     show_page
         :help("CRSR scroll  SPC page  <> more  R reply")
 keys:   jsr     view_doc
@@ -1346,7 +1348,7 @@ lb0_1320:
         jsr     putc
 !:      lda     #3
         sta     cx
-        :ink(WHITE)
+        :ink(LIGHTBLUE)
         ldx     #5
         jsr     field
         ldx     #30
