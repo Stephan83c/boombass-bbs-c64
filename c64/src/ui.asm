@@ -10,7 +10,7 @@
 // Fond noir, titre géant « boombass.net » dont l'arc-en-ciel défile (accueil et menu), filets arc-en-ciel,
 // textes bleu clair, touches en blanc, aides en gris.
         .const LOGO_W = BIG_W + 2 + 12          // « BBS » géant, 2 colonnes, « boombass.net »
-        .const LOGO_COL = (40 - LOGO_W) / 2
+        .const LOGO_COL = 1                     // calé à gauche, en haut de l'écran
         .const SMALL_COL = LOGO_COL + BIG_W + 2
 
 // écran vide + bandeau des écrans intérieurs : « boombass.net » en lettres de couleur, version à droite,
@@ -184,12 +184,12 @@ title_screen: {
         jsr     header
         :ink(WHITE)                 // pas de bandeau : écran plein
         jsr     clrscr
-        lda     #3
+        lda     #0
         jsr     draw_logo
-        lda     #7
+        lda     #4
         jsr     rainbow_line
         :ink(LIGHTBLUE)
-        :center(9, "the BBS for the C64 Ultimate")
+        :center(7, "the BBS for the C64 Ultimate")
         rts
 }
 rainbow: .byte 10, 4, 14, 3, 5, 7, 8, 2  // arc-en-ciel du logo du jukebox
@@ -478,23 +478,23 @@ ko:     clc
 login_screen: {
 again:  jsr     title_screen
         :ink(GRAY2)
-        :at(13, 11)
+        :at(13, 9)
         :print("Online now: ")
         lda     online
         jsr     print_byte
         :ink(WHITE)
-        :at(10, 14)
+        :at(10, 12)
         :print("L")
-        :at(10, 16)
+        :at(10, 14)
         :print("R")
-        :at(10, 18)
+        :at(10, 16)
         :print("Q")
         :ink(LIGHTBLUE)
-        :at(13, 14)
+        :at(13, 12)
         :print("Log in")
-        :at(13, 16)
+        :at(13, 14)
         :print("Register a new account")
-        :at(13, 18)
+        :at(13, 16)
         :print("Quit")
         lda     #23
         jsr     rainbow_line
@@ -693,9 +693,9 @@ menu: {
         jsr     header              // titre géant en haut, comme l'accueil
         :ink(WHITE)
         jsr     clrscr
-        lda     #1
+        lda     #0
         jsr     draw_logo
-        lda     #5
+        lda     #4
         jsr     rainbow_line
         :ink(GRAY2)
         :center(24, "the BBS for the C64 Ultimate")
