@@ -270,7 +270,7 @@ done:   jsr     read_end
         :ink(GRAY3)
         :at(2, 5)
         :print("No files yet.")
-!:      :help("1-9 download  <> page  F7 back")
+!:      :help("1-9 download  R run  <> page  F7 back")
 keys:   jsr     list_select
         cmp     #0
         bne     !+
@@ -279,6 +279,15 @@ keys:   jsr     list_select
         beq     get
         cmp     #K_RIGHT
         beq     next
+        pha
+        jsr     upkey
+        cmp     #'R'
+        bne     !+
+        pla
+        lda     nitems
+        beq     keys
+        jmp     run_file
+!:      pla
         cmp     #K_LEFT
         beq     prev
         cmp     #K_F7
@@ -482,6 +491,183 @@ wait:   jsr     sel_row             // reste sur la liste (message visible jusqu
         jsr     invert_row          // list_select redessine la barre : on l'enlève d'abord
         jmp     files.keys
 }
+
+// ---------------------------------------------------------------- lancer un programme téléchargé
+// Le fichier (/SD/BBS/nom, ou /USB1/BBS) est lu en RUN_BUF..RUN_END, le BBS se déconnecte proprement, puis un petit
+// chargeur recopié dans le tampon cassette ($033C) place le programme à son adresse, remet le C64 dans un état propre
+// (E/S, vecteurs, écran, BASIC) et le démarre : RUN s'il commence en $0801, saut à son adresse sinon.
+
+        .const RUN_BUF = $5000
+        .const RUN_END = $C000              // 28 Ko au plus ($C000 = écran et caractères du BBS)
+        .const CASS = $033C
+
+// lit le fichier p0 en RUN_BUF. C = 1 : rl_addr = adresse de chargement, rl_len = longueur (sans l'en-tête de 2 octets)
+load_file: {
+        lda     p0                  // dos_folder se sert de p0 pour les chemins : nom du fichier gardé
+        sta     rl_name
+        lda     p0 + 1
+        sta     rl_name + 1
+        lda     #0
+        sta     dl_mk
+        jsr     dos_folder
+        bcs     !+
+        rts
+!:      lda     rl_name
+        sta     p0
+        lda     rl_name + 1
+        sta     p0 + 1
+        lda     #$01                // lecture
+        sta     cmd + 2
+        lda     #DOS_OPEN
+        ldy     #3
+        jsr     dos_path
+        bcs     !+
+        rts
+!:      lda     #<RUN_BUF
+        sta     dp
+        lda     #>RUN_BUF
+        sta     dp + 1
+        lda     #0
+        sta     rl_hdr
+        sta     rl_big
+blk:    lda     #$04                // READ_DATA, 128 octets
+        sta     cmd + 1
+        lda     #128
+        sta     cmd + 2
+        lda     #0
+        sta     cmd + 3
+        ldx     #4
+        jsr     dos_exec
+        lda     uci_bloquee
+        beq     lb0_534
+        jmp     ko
+lb0_534:
+        ldx     #0
+c:      cpx     rep_n
+        beq     eob
+        lda     rep,x
+        ldy     rl_hdr              // 2 premiers octets : adresse de chargement
+        cpy     #2
+        bcs     data
+        sta     rl_addr,y
+        inc     rl_hdr
+        jmp     nx
+data:   ldy     dp + 1
+        cpy     #>RUN_END
+        bcc     !+
+        ldy     #1                  // trop grand : on lit jusqu'au bout sans écrire
+        sty     rl_big
+        jmp     nx
+!:      ldy     #0
+        sta     (dp),y
+        inc     dp
+        bne     nx
+        inc     dp + 1
+nx:     inx
+        jmp     c
+eob:    lda     rep_n
+        cmp     #128
+        beq     blk
+        jsr     dos_close           // fichier fermé : les refus suivants vont à bad (sans refermer)
+        lda     rl_big
+        bne     bad
+        lda     dp                  // longueur = dp - RUN_BUF
+        sec
+        sbc     #<RUN_BUF
+        sta     rl_len
+        lda     dp + 1
+        sbc     #>RUN_BUF
+        sta     rl_len + 1
+        ora     rl_len
+        beq     bad
+        lda     rl_hdr
+        cmp     #2
+        bne     bad
+        lda     rl_addr + 1         // il faut au moins $0800 (le chargeur est en $033C)
+        cmp     #$08
+        bcc     bad
+        lda     rl_addr             // fin (adresse + longueur) au plus $D000 (pas d'écriture dans les E/S)
+        clc
+        adc     rl_len
+        sta     rl_end
+        lda     rl_addr + 1
+        adc     rl_len + 1
+        sta     rl_end + 1
+        bcs     bad
+        cmp     #$D0
+        bcc     ok
+        bne     bad
+        lda     rl_end
+        bne     bad
+ok:     sec
+        rts
+ko:     jsr     dos_close
+bad:    clc
+        rts
+}
+rl_addr: .word 0
+rl_name: .word 0
+rl_len: .word 0
+rl_end: .word 0
+rl_hdr: .byte 0
+rl_big: .byte 0
+
+// R dans la liste des fichiers : lancer le fichier choisi
+run_file: {
+        jsr     dt_reset            // « Run name? The BBS will log off. (Y/N) »
+        :dt_text("Run ")
+        jsr     sel_name
+        jsr     dt_str
+        :dt_text("? You will log off. (Y/N)")
+        jsr     note_tmp
+        jsr     idle_key
+        cmp     #0
+        bne     !+
+        jmp     connection_lost
+!:      jsr     upkey
+        cmp     #'Y'
+        beq     !+
+        jmp     files
+!:      jsr     sync
+        bcs     !+
+        jmp     connection_lost
+!:      :note("Loading from the SD card...")
+        jsr     sel_name
+        jsr     load_file
+        bcs     go
+        lda     uci_bloquee
+        beq     !+
+        jmp     frozen
+!:      :note("Not on the SD card (download it first) or too big.")
+        jsr     sel_row
+        jsr     invert_row
+        jmp     files.keys
+go:     :note("Logging off and starting the program...")
+        jsr     net_quit
+        ldx     #0                  // chargeur dans le tampon cassette (plus de 128 octets : pas de dex/bpl)
+!:      lda     cass_img,x
+        sta     CASS,x
+        inx
+        cpx     #cass_end - cass_code
+        bne     !-
+        lda     rl_addr
+        sta     cs_dst
+        sta     cs_jmp
+        lda     rl_addr + 1
+        sta     cs_dst + 1
+        sta     cs_jmp + 1
+        lda     rl_len
+        sta     cs_cnt
+        lda     rl_len + 1
+        sta     cs_cnt + 1
+        lda     rl_end
+        sta     cs_end
+        lda     rl_end + 1
+        sta     cs_end + 1
+        jmp     CASS
+}
+
+#import "launch.asm"
 
 fl_lo:  .fill LIST_MAX, <(file_names + i * 17)
 fl_hi:  .fill LIST_MAX, >(file_names + i * 17)

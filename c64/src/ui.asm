@@ -465,22 +465,31 @@ frozen: {
 
 // Déconnexion propre : QUIT, puis on attend que le serveur ferme (on ne ferme soi-même que s'il se tait), puis reset.
 logoff: {
+        jsr     net_quit
+}
+reset:  jmp     ($FFFC)
+
+// Déconnexion propre sans reset : QUIT, puis on attend que le serveur ferme ; on ne ferme soi-même que s'il se tait.
+// Après l'appel, plus aucun socket ouvert (dead = 1 pour le reste du programme).
+net_quit: {
         lda     dead
-        bne     reset
+        bne     done
         jsr     tx_reset
         :tx("QUIT")
         jsr     send_tx
-        bcc     reset
+        bcc     done
         :tstart(t_wq)
 l:      jsr     get_line            // BYE puis fermeture par le serveur
         lda     dead
-        bne     reset
+        bne     done
         :tover(t_wq, 3 * T_SEC)
         bcc     l
         lda     sock
         jsr     net_close
+done:   lda     #1
+        sta     dead
+        rts
 }
-reset:  jmp     ($FFFC)
 
 // ---------------------------------------------------------------- compte
 
