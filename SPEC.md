@@ -1,0 +1,82 @@
+# BBS C64 : spécification (brouillon du 2026-11-28)
+
+Nom : **boombass.net** (décidé le 2026-11-28). Dossier : `~/Projet_C64/BBS_C64`.
+
+## 1. Idée
+
+Un BBS moderne pour C64 Ultimate : **client maison en assembleur** sur le C64U, **serveur Python** sur le VPS
+(boombass). Contrairement à un BBS telnet, le serveur envoie des **données** (listes, messages, lignes de chat) et
+c'est le C64 qui dessine l'interface : menus au curseur, éditeur local, défilement, notifications.
+
+## 2. Décisions prises (utilisateur, 2026-11-28)
+
+- **B1** Fonctions de la v1 : forums + messages privés, chat en direct, fichiers téléchargés vers la SD.
+- **B2** Comptes : pseudo + mot de passe, créés depuis le C64 ; identifiants gardés sur la SD (connexion automatique).
+- **B3** Telnet : plus tard. Le serveur est découpé pour qu'un accès telnet PETSCII soit ajoutable sans tout refaire.
+- **B4** Interface en anglais.
+- **B5** Majuscules + minuscules (ex-P1). Jeu de caractères minuscule du C64 ou police maison à trancher ; le serveur
+  convertit UTF-8 ↔ ASCII (accents ramenés à la lettre de base, comme `texte.vers_c64` de RetD).
+- **B6** Serveur sur boombass (ex-D2), nouveau port à choisir, sans toucher à 6464 (belote), 6474 (jukebox), 8888
+  (icecast). Port prévu : 6480. Nom DNS dédié éventuel plus tard.
+- **B7** Mot de passe en clair sur le réseau (ex-P4), avec un avertissement à la création du compte ; haché (scrypt) côté serveur.
+
+## 3. Ce qu'on réutilise
+
+- Client jukebox v2.0 (`SidJukebox_C64/jukebox/c64/src/`) : `net.asm` (UCI, ouverture par nom d'hôte, reprise
+  après panne), écran d'accueil (logo géant), Kick Assembler + `make deploy`.
+- My SID Jukebox : routine `exec` de l'UCI DOS (écriture de fichiers sur SD/USB, `/Temp`).
+- Serveur : cadre asyncio du jukebox/belote (limites par IP, RST à la reconnexion, service systemd durci, Caddy).
+- Base : `BaseC64/ultimate.md` (règles de sûreté UCI), `fiches/reseau-protocole.md`.
+
+## 4. Protocole
+
+Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la conception :
+
+- TCP, texte par lignes terminées par LF (cadre commun des projets). Longueur maximale à fixer (le cadre dit 64
+  octets ; les messages de forum demandent des blocs multi-lignes : voir P2).
+- **Une connexion permanente** pendant la session (contrairement au jukebox) : nécessaire pour le chat et les
+  notifications. Les lectures UCI ne bloquent pas (« NO DATA: 11 ») : le client interroge le socket dans sa boucle.
+- Le serveur peut envoyer des messages **non sollicités** (`NOTIFY`, `CHAT`) : le client doit les accepter à tout
+  moment, même au milieu d'une réponse attendue → préfixe de type sur chaque ligne.
+- Maintien de connexion : `PING` périodique, déconnexion après inactivité, reconnexion automatique + reconnexion
+  du compte.
+- Ébauche des commandes : `HELLO <version>`, `LOGIN`, `REGISTER`, `FORUMS`, `TOPICS <forum> <page>`,
+  `READ <topic> <page>`, `POST`, `REPLY`, `MAIL`, `SEND`, `WHO`, `CHAT JOIN/SAY/LEAVE`, `FILES`, `GET <fichier>`, `QUIT`.
+
+## 5. Écrans du client (premier jet)
+
+1. Accueil (logo) → connexion automatique ou écran LOGIN/REGISTER.
+2. Menu principal : Forums, Mail (n nouveaux), Chat, Files, Who's online, Logoff.
+3. Listes au curseur (forums, sujets, messages, fichiers), pages suivante/précédente.
+4. Lecteur de message (défilement), éditeur plein écran local (envoi d'un bloc).
+5. Chat : zone de lignes qui défile + ligne de saisie en bas.
+6. Barre d'état en bas : pseudo, notifications (« 2 NEW MAIL », « BOB JOINED CHAT »).
+
+## 6. Sécurité et modération (serveur)
+
+- Mots de passe : hachés côté serveur (scrypt de la bibliothèque standard), jamais en clair dans les journaux.
+  **Pas de TLS** entre le C64 et le serveur : le mot de passe circule en clair (P4).
+- Limites : connexions par IP, commandes/min, taille des messages, comptes créés par IP et par jour.
+- Mots bannis, IP bannies (comme la page du jukebox), commandes de modération pour un compte « sysop ».
+- Fichiers : liste blanche gérée par le sysop (pas de dépôt par les utilisateurs en v1), noms ramenés à un
+  alphabet sûr côté client avant l'écriture sur la SD.
+- Aucun eval/exec ; requêtes SQL paramétrées.
+
+## 7. Points ouverts
+
+- **D3** Musique SID d'ambiance dans le client (mémoire, réseau pendant la lecture : règle 6 de `ultimate.md`).
+- **P2** Transfert des textes longs (messages, fichiers) : blocs de lignes avec fin `.` ou longueur annoncée ; débit
+  et reprise. Taille maximale d'un message (mémoire du client).
+- **P3** Carte mémoire du client (code, tampons de chat/messages, éditeur) ; Kick Assembler.
+- **P5** Où ranger les identifiants et les téléchargements sur la SD (chemin fixe ou choisi).
+- **P6** Tests : banc VICE impossible pour l'UCI → serveur local + C64U (port de test 6464 en local, comme SIDBox2),
+  client PC en Python pour tester le serveur seul.
+
+## 8. Étapes proposées
+
+1. ~~Protocole + serveur Python + tests~~ **fait le 2026-11-28** : `server/` (comptes, forums, courrier, chat,
+   fichiers), 14 tests pytest de bout en bout par TCP. Test à la main : `nc localhost 6464`.
+2. Client C64 : connexion, login, menu, chat (prouve la connexion permanente et les messages non sollicités).
+3. Forums et messages privés (listes, lecteur, éditeur).
+4. Fichiers vers la SD.
+5. Endurance et pannes (proxy `panne.py`), sécurité, déploiement sur le VPS (avec l'utilisateur), release.

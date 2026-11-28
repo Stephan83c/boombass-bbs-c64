@@ -1,0 +1,118 @@
+# Protocole du BBS boombass.net (version 1)
+
+TCP, texte ASCII, **une ligne par message terminée par LF** (CR ignoré). Champs séparés par `|`.
+Le caractère `|` n'apparaît jamais dans un texte : le serveur le remplace par `/`.
+Test à la main : `nc localhost 6480`.
+
+## Règles générales
+
+- Le client parle le premier (`HELLO`). Le serveur n'envoie rien avant.
+- **Chaque commande reçoit exactement une réponse** : `OK|...`, `ERR|CODE|message`, ou une liste terminée par
+  `END|...`. Le client peut donc attendre « la » réponse de sa commande.
+- **Messages non sollicités** (`CHAT`, `NOTE`, `BYE`) : ils peuvent arriver à tout moment **entre** deux lignes de
+  réponse… sauf au milieu d'une liste ou d'un texte : une réponse est toujours envoyée d'un bloc. Le client les traite
+  dès qu'il les lit, puis continue d'attendre sa réponse.
+- Commande insensible à la casse (premier champ seulement).
+- Ligne reçue : 160 octets maximum, sinon `ERR|TOOLONG|...` et la ligne est ignorée.
+- Dates en UTC : `AAAA-MM-JJ HH:MM`.
+
+## Alphabet
+
+Sur le fil : ASCII 32-126 **sauf** ``{ } | ~ \ ^ _ ` `` (absents du jeu minuscule du C64). Le serveur ramène tout texte
+reçu ou stocké à cet alphabet : accents enlevés (é → e), guillemets typographiques → `"`, `{`→`(`, `}`→`)`, `|`/`\`→`/`,
+`~`/`_`→`-`, `^`/`` ` ``→`'`, le reste → `?`.
+
+## Limites
+
+| Élément | Limite |
+|---|---|
+| Pseudo | 3-12 caractères, lettres, chiffres, `-` ; unique sans tenir compte de la casse |
+| Mot de passe | 4-16 caractères imprimables, sans `|` (circule **en clair**) |
+| Titre de sujet, objet de courrier | 1-30 caractères |
+| Ligne de texte (`B`) | 38 caractères (le serveur coupe les lignes plus longues aux mots) |
+| Texte d'un message | 1-100 lignes |
+| Phrase de chat | 1-72 caractères |
+
+## Erreurs
+
+`ERR|CODE|message lisible`. Codes : `UNKNOWN` (commande inconnue), `PARAM` (paramètres faux), `TOOLONG`,
+`NOAUTH` (connexion au compte nécessaire), `BADLOGIN` (pseudo ou mot de passe faux), `TAKEN` (pseudo pris),
+`NOTFOUND`, `LIMIT` (trop de requêtes/comptes/essais : attendre), `STATE` (commande impossible maintenant),
+`BANNED`.
+
+## Commandes
+
+### Connexion
+
+| Client | Réponse |
+|---|---|
+| `HELLO|client|version` | `OK|boombass.net|1|<utilisateurs en ligne>` |
+| `REGISTER|pseudo|motdepasse` | `OK|pseudo` (le compte est créé **et** connecté) |
+| `LOGIN|pseudo|motdepasse` | `OK|pseudo|<courriers non lus>` |
+| `PING` | `PONG` |
+| `QUIT` | `BYE|reason` puis fermeture par le serveur |
+
+Toutes les commandes suivantes demandent d'être connecté (`ERR|NOAUTH` sinon).
+Une connexion au même compte depuis ailleurs coupe l'ancienne (`BYE|LOGGED IN ELSEWHERE`, puis RST).
+
+### Forums
+
+| Client | Réponse |
+|---|---|
+| `FORUMS` | `F|id|sujets|date du dernier message|nom` … `END` |
+| `TOPICS|forum|page` | `T|id|réponses|auteur|date|titre` … `END|page|pages` (10 sujets par page, plus récent d'abord) |
+| `READ|sujet|page` | `T|...` (en-tête du sujet), puis pour chaque message `P|id|auteur|date` suivi de ses lignes `B|texte`, puis `END|page|pages` (5 messages par page) |
+| `POST|forum|titre` + texte | `OK|id du sujet` |
+| `REPLY|sujet` + texte | `OK|id du message` |
+
+**Envoi d'un texte** (après `POST`, `REPLY`, `SEND`) : le client envoie ses lignes `B|texte` puis `END` ; le serveur
+ne répond qu'après `END`. `ABORT` à la place de `END` annule (`OK`). Pendant un texte, seuls `B`, `END`, `ABORT` et
+`PING` sont acceptés ; une ligne vide est `B|`.
+
+### Courrier (messages privés)
+
+| Client | Réponse |
+|---|---|
+| `MAIL|page` | `M|id|lu (0/1)|expéditeur|date|objet` … `END|page|pages` (10 par page, plus récent d'abord) |
+| `MREAD|id` | `M|...` puis `B|texte` … `END` (le courrier passe à « lu ») |
+| `SEND|destinataire|objet` + texte | `OK` ; le destinataire connecté reçoit `NOTE|NEW MAIL FROM pseudo` |
+| `MDEL|id` | `OK` |
+
+### Chat
+
+| Client | Réponse |
+|---|---|
+| `ROOMS` | `R|nom|présents` … `END` |
+| `JOIN|salle` | `C|pseudo|texte` (10 dernières phrases) … `END` ; quitte la salle précédente |
+| `SAY|texte` | `OK` ; tous les présents, **expéditeur compris**, reçoivent `CHAT|pseudo|texte` |
+| `LEAVE` | `OK` |
+
+Arrivées et départs : `CHAT|*|bob joined` / `CHAT|*|bob left` (`*` n'est jamais un pseudo).
+
+### Qui est là, fichiers
+
+| Client | Réponse |
+|---|---|
+| `WHO` | `U|pseudo|lieu` … `END` (lieu : `menu`, `chat:salle`) |
+| `FILES|page` | `D|id|taille|nom|description` … `END|page|pages` (10 par page) |
+| `GET|id` | `X|hex` (64 octets par ligne, 128 chiffres hexadécimaux majuscules) … `END|taille|somme` |
+
+`somme` = somme de tous les octets modulo 65536, en décimal. Les fichiers sont choisis par le sysop (dossier `files/`
+du serveur, index `files/index.txt` : `nom|description` par ligne). Noms : 1-16 caractères `a-z 0-9 . -`.
+
+### Non sollicités (serveur → client)
+
+| Ligne | Sens |
+|---|---|
+| `CHAT|pseudo|texte` | phrase dans la salle où l'on est |
+| `NOTE|texte` | notification à afficher dans la barre d'état |
+| `BYE|raison` | le serveur va fermer la connexion (ne plus rien écrire, ne pas fermer le socket) |
+
+## Délais et limites anti-abus (serveur)
+
+- Première commande sous 20 s ; inactivité maximale 300 s (le client envoie `PING` toutes les 60 s s'il n'a rien
+  d'autre à dire) ; fermeture par RST.
+- 6 connexions par IP (la plus ancienne est coupée par RST), 200 au total.
+- 60 commandes par minute (les lignes `B` ne comptent pas), 1 phrase de chat par seconde en moyenne (rafale 5).
+- 3 créations de compte par IP et par 24 h ; 5 échecs de connexion par IP par 10 min.
+- `banned_ips.txt`, `banned_words.txt` (mots remplacés par des `*`).

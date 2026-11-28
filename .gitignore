@@ -1,0 +1,7 @@
+server/.venv/
+__pycache__/
+*.db
+*.db-*
+build/
+*.prg
+*.sym
