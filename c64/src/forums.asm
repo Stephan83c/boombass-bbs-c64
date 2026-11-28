@@ -933,9 +933,10 @@ forums: {
 l:      jsr     wait_reply
         bcs     !+
         jmp     connection_lost
-!:      lda     line
+!:      jsr     is_end              // seule END termine la liste ; une ligne inattendue est ignorée
+        bcs     done
         cmp     #'F'
-        bne     done
+        bne     l
         lda     nitems
         cmp     #LIST_MAX
         bcs     l
@@ -1042,9 +1043,11 @@ l:      jsr     wait_reply
         bcs     !+
         jmp     connection_lost
 !:      jsr     is_end
-        bcs     done
+        bcc     lb0_1046
+        jmp     done
+lb0_1046:
         cmp     #'T'
-        bne     err
+        bne     other
         lda     nitems
         cmp     #LIST_MAX
         bcs     l
@@ -1085,6 +1088,10 @@ l:      jsr     wait_reply
         jsr     print_field
         :print(" replies")
         inc     nitems
+        jmp     l
+other:  lda     line + 1            // ERR|... ; toute autre ligne inattendue est ignorée
+        cmp     #'R'
+        beq     err
         jmp     l
 err:    jsr     show_err
         jmp     forums

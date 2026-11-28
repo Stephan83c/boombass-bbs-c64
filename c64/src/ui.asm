@@ -438,9 +438,19 @@ connection_lost: {
 msg:    :ink(YELLOW)
         :at(1, 13)
         :print("Connection lost. Reconnecting...")
-        lda     #3 * T_SEC
+        ldx     fails               // pannes à la suite : on espace les tentatives (3 s, 10 s, puis 20 s)
+        cpx     #2
+        bcc     !+
+        lda     #10 * T_SEC
         jsr     wait
-        jmp     reconnect
+        ldx     #1
+!:      lda     backoff,x
+        jsr     wait
+        lda     fails
+        cmp     #2
+        bcs     !+
+        inc     fails
+!:      jmp     reconnect
 }
 
 frozen: {
@@ -832,6 +842,8 @@ skip:   pla
 menu: {
         ldx     #$FF
         txs
+        lda     #0                  // connexion rétablie : délai de reconnexion remis à 3 s
+        sta     fails
         lda     #0
         sta     in_chat
         jsr     header              // titre géant en haut, comme l'accueil
@@ -1273,6 +1285,8 @@ r_sid:  .text "sid"
 
 // ---------------------------------------------------------------- variables de l'interface
 note_row: .byte NOTE_MENU
+fails:   .byte 0
+backoff: .byte 3 * T_SEC, 10 * T_SEC
 auto_try: .byte 0
 login_map: .text "LRQX"
 menu_map: .text "FMCDWQ"
