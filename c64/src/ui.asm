@@ -303,6 +303,10 @@ q:      sec
 // ---------------------------------------------------------------- démarrage, connexion, reconnexion
 
 main:   jsr     title_screen
+        jsr     creds_load          // identifiants enregistrés sur la carte ?
+        bcc     reconnect
+        lda     #1
+        sta     auto_try
 reconnect:
         ldx     #$FF                // les écrans s'enchaînent par jmp : pile remise à zéro ici et au menu
         txs
@@ -333,16 +337,36 @@ lj2:
         sta     online
         lda     have_creds
         beq     ask
-        jsr     do_login            // reconnexion : compte déjà connu
+        lda     auto_try            // premier démarrage avec identifiants enregistrés : 2 s pour choisir un autre compte
+        beq     relog
+        lda     #0
+        sta     auto_try
+        jsr     auto_prompt
+        bcc     ask
+relog:  jsr     do_login            // connexion automatique, ou reconnexion : compte déjà connu
         bcs     go_menu
         lda     dead
         beq     lj3
         jmp     lost
-lj3:
+lj3:    lda     #0                  // refusé (mot de passe changé ?) : retour à l'accueil avec le message
+        sta     have_creds
+        ldx     #2
+        jsr     field
+        ldy     #0
+!:      lda     (p0),y
+        sta     errbuf,y
+        beq     !+
+        iny
+        cpy     #39
+        bne     !-
+        lda     #0
+        sta     errbuf,y
+!:      lda     #1
+        sta     err_shown
 ask:    jsr     login_screen
         bcs     lj4
         jmp     lost
-lj4:
+lj4:    jsr     offer_auto
 go_menu: jmp    menu
 lost:   jmp     connection_lost
 
@@ -496,7 +520,15 @@ again:  jsr     title_screen
         :print("Register a new account")
         :at(13, 16)
         :print("Quit")
-        lda     #23
+        lda     saved
+        beq     !+
+        :ink(WHITE)
+        :at(10, 18)
+        :print("4")
+        :ink(LIGHTBLUE)
+        :at(13, 18)
+        :print("Forget saved login")
+!:      lda     #23
         jsr     rainbow_line
         lda     err_shown
         beq     keys
@@ -513,9 +545,9 @@ keys:   jsr     idle_key
         clc
         rts
 !:      jsr     upkey
-        cmp     #'1'                // chiffres : 1 = L, 2 = R, 3 = Q
+        cmp     #'1'                // chiffres : 1 = L, 2 = R, 3 = Q, 4 = X (oublier)
         bcc     nod
-        cmp     #'4'
+        cmp     #'5'
         bcs     nod
         sbc     #'1' - 1            // (C = 0 : on retire '1')
         tax
@@ -523,6 +555,20 @@ keys:   jsr     idle_key
 nod:    cmp     #'Q'
         bne     !+
         jmp     logoff
+!:      cmp     #'X'
+        bne     !+
+        lda     saved
+        beq     !+
+        jsr     creds_forget
+        ldx     #0
+fg:     lda     t_forgot,x
+        sta     errbuf,x
+        beq     fgd
+        inx
+        bne     fg
+fgd:    lda     #1
+        sta     err_shown
+        jmp     again
 !:      cmp     #'L'
         beq     form
         cmp     #'R'
@@ -654,6 +700,97 @@ refused: ldx    #2                  // ERR|CODE|message : message gardé pour l'
         jmp     again
 lost:   clc
         rts
+}
+
+t_forgot: .text "Saved login forgotten."
+        .byte   0
+
+// attend une touche pendant A unités d'horloge ; A = touche, 0 si aucune
+wait_key_t: {
+        sta     wq_lim
+        :tstart(t_wq)
+l:      jsr     anim
+        jsr     GETIN
+        cmp     #0
+        bne     e
+        jsr     clock
+        sec
+        sbc     t_wq
+        cmp     wq_lim
+        bcc     l
+        lda     #0
+e:      rts
+}
+
+// « Logging in as … » pendant 2 s. C = 1 : on continue (connexion automatique) ; C = 0 : une touche, accueil.
+auto_prompt: {
+        :ink(BLACK)
+        lda     #11
+        ldx     #23
+        jsr     clrrows
+        :ink(LIGHTBLUE)
+        :at(6, 12)
+        :print("Logging in as ")
+        :ink(YELLOW)
+        lda     #<nick
+        sta     p0
+        lda     #>nick
+        sta     p0 + 1
+        ldx     #12
+        jsr     print_field
+        :ink(LIGHTBLUE)
+        :print("...")
+        :ink(GRAY2)
+        :center(15, "press a key to use another account")
+        lda     #2 * T_SEC
+        jsr     wait_key_t
+        cmp     #0
+        bne     key
+        sec
+        rts
+key:    clc
+        rts
+}
+
+// après une connexion par l'accueil : proposer la connexion automatique (identifiants écrits sur la carte)
+offer_auto: {
+        :ink(BLACK)
+        lda     #17
+        ldx     #23
+        jsr     clrrows
+        :ink(WHITE)
+        :at(1, 18)
+        :print("Log in automatically on this C64?")
+        :ink(GRAY2)
+        :at(1, 19)
+        :print("(the password is kept on the SD card)")
+        :ink(WHITE)
+        :at(1, 21)
+        :print("Y")
+        :ink(LIGHTBLUE)
+        :print(" yes   ")
+        :ink(WHITE)
+        :print("N")
+        :ink(LIGHTBLUE)
+        :print(" no")
+l:      jsr     idle_key
+        cmp     #0
+        beq     r
+        jsr     upkey
+        cmp     #'Y'
+        beq     yes
+        cmp     #'N'
+        bne     l
+r:      rts
+yes:    :note("Saving...")
+        jsr     creds_save
+        bcc     fail
+        lda     #1
+        sta     saved
+        rts
+fail:   :note("Cannot write on the SD card.")
+        lda     #2 * T_SEC
+        jmp     wait
 }
 
 // A = octet écrit en décimal (sans zéros de tête)
@@ -1136,7 +1273,8 @@ r_sid:  .text "sid"
 
 // ---------------------------------------------------------------- variables de l'interface
 note_row: .byte NOTE_MENU
-login_map: .text "LRQ"
+auto_try: .byte 0
+login_map: .text "LRQX"
 menu_map: .text "FMCDWQ"
 logo_on: .byte 0
 logo_row: .byte 0

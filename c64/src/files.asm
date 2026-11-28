@@ -52,7 +52,7 @@ dp_off: .byte 0
         jsr     dos_path
         }
 
-// Dossier de téléchargement : /SD/BBS ou /USB1/BBS (créé s'il manque). C = 1 si prêt ; dl_root = racine choisie.
+// Dossier de téléchargement : /SD/BBS ou /USB1/BBS (créé s'il manque si dl_mk = 1). C = 1 si prêt ; dl_root = racine choisie.
 dos_folder: {
         :dos_cd(d_sd)
         bcc     usb
@@ -73,6 +73,8 @@ sub:    :dos_cd(d_bbs)
         bcs     ok
         lda     uci_bloquee
         bne     ko
+        lda     dl_mk               // lecture seule : on ne crée pas le dossier
+        beq     ko
         lda     #<d_bbs             // CREATE_DIR BBS, puis on y entre
         sta     p0
         lda     #>d_bbs
@@ -355,6 +357,8 @@ download: {
         bcs     !+
         jmp     connection_lost
 !:      :note("Opening the folder...")
+        lda     #1
+        sta     dl_mk
         jsr     dos_folder
         bcs     !+
         :note("No SD card or USB stick (folder BBS).")
@@ -483,6 +487,159 @@ fl_lo:  .fill LIST_MAX, <(file_names + i * 17)
 fl_hi:  .fill LIST_MAX, >(file_names + i * 17)
 file_names: .fill LIST_MAX * 17, 0
 dl_root: .word 0
+dl_mk:  .byte 1
+saved:  .byte 0             // identifiants enregistrés sur la carte (connexion automatique)
+
+// ---------------------------------------------------------------- connexion automatique : /SD/BBS/bbs.cfg = « pseudo|motdepasse »
+
+cfg_name: .text "bbs.cfg"
+        .byte   0
+
+        .macro cfg_p0() {
+        lda     #<cfg_name
+        sta     p0
+        lda     #>cfg_name
+        sta     p0 + 1
+        }
+
+// lit bbs.cfg : C = 1 et nick, pass, have_creds = saved = 1 si le fichier contient des identifiants valables
+creds_load: {
+        lda     #0
+        sta     dl_mk
+        jsr     dos_folder
+        bcs     lb0_510
+        jmp     ko
+lb0_510:
+        :cfg_p0()
+        lda     #$01                // lecture
+        sta     cmd + 2
+        lda     #DOS_OPEN
+        ldy     #3
+        jsr     dos_path
+        bcc     ko
+        lda     #$04                // READ_DATA, 40 octets
+        sta     cmd + 1
+        lda     #40
+        sta     cmd + 2
+        lda     #0
+        sta     cmd + 3
+        ldx     #4
+        jsr     dos_exec
+        ldx     #0
+c:      cpx     rep_n
+        beq     t
+        cpx     #40
+        beq     t
+        lda     rep,x
+        sta     dbuf,x
+        inx
+        bne     c
+t:      lda     #0
+        sta     dbuf,x
+        jsr     dos_close
+        ldx     #0                  // pseudo jusqu'à '|'
+n:      lda     dbuf,x
+        beq     ko
+        cmp     #'|'
+        beq     np
+        cpx     #12
+        bcs     ko
+        sta     nick,x
+        inx
+        bne     n
+np:     lda     #0
+        sta     nick,x
+        cpx     #3
+        bcc     ko
+        inx
+        ldy     #0                  // mot de passe jusqu'à la fin de ligne
+p:      lda     dbuf,x
+        beq     pe
+        cmp     #10
+        beq     pe
+        cmp     #13
+        beq     pe
+        cpy     #16
+        bcs     ko
+        sta     pass,y
+        inx
+        iny
+        bne     p
+pe:     lda     #0
+        sta     pass,y
+        cpy     #4
+        bcc     ko
+        lda     #1
+        sta     have_creds
+        sta     saved
+        sec
+        rts
+ko:     lda     #0
+        sta     nick
+        sta     pass
+        clc
+        rts
+}
+
+// écrit nick|pass dans bbs.cfg. C = 1 si réussi.
+creds_save: {
+        lda     #1
+        sta     dl_mk
+        jsr     dos_folder
+        bcc     ko
+        :cfg_p0()
+        jsr     dos_create
+        bcc     ko
+        ldx     #0
+        ldy     #0
+n:      lda     nick,y
+        beq     nd
+        sta     dbuf,x
+        inx
+        iny
+        bne     n
+nd:     lda     #'|'
+        sta     dbuf,x
+        inx
+        ldy     #0
+p:      lda     pass,y
+        beq     pd
+        sta     dbuf,x
+        inx
+        iny
+        bne     p
+pd:     lda     #10
+        sta     dbuf,x
+        inx
+        stx     dl_n
+        jsr     dos_write
+        php
+        jsr     dos_close
+        plp
+        rts
+ko:     clc
+        rts
+}
+
+// vide bbs.cfg (une fin de ligne seule : plus d'identifiants)
+creds_forget: {
+        lda     #0
+        sta     saved
+        sta     have_creds
+        sta     dl_mk
+        jsr     dos_folder
+        bcc     e
+        :cfg_p0()
+        jsr     dos_create
+        bcc     e
+        lda     #10
+        sta     dbuf
+        lda     #1
+        sta     dl_n
+        jsr     dos_write
+        jsr     dos_close
+e:      rts
+}
 dl_got: .word 0
 dl_sum: .word 0
 dl_n:   .byte 0

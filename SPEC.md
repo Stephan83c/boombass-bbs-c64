@@ -68,7 +68,6 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
 - **P2** Transfert des textes longs (messages, fichiers) : blocs de lignes avec fin `.` ou longueur annoncée ; débit
   et reprise. Taille maximale d'un message (mémoire du client).
 - **P3** Carte mémoire du client (code, tampons de chat/messages, éditeur) ; Kick Assembler.
-- **P5** Identifiants gardés sur la SD (connexion automatique, décision B2) : pas encore fait.
 - **P6** Tests : banc VICE impossible pour l'UCI → serveur local + C64U (port de test 6464 en local, comme SIDBox2),
   client PC en Python pour tester le serveur seul.
 
@@ -94,4 +93,9 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
    CREATE_DIR `$16` (vérifié), fichier écrasé s'il existe (attribut `$0A`), taille et somme vérifiées. Vérifié sur le
    C64U : 34 o et 13 365 o identiques relus par FTP, ~7,7 s pour 13 Ko (~1,7 Ko/s), écrasement, fichier > 64 Ko
    masqué par le serveur. P5 réglé : dossier fixe `BBS` à la racine de la SD.
+4 bis. **Connexion automatique** (B2) **faite le 2026-11-28** : après une connexion par l'accueil, question « Log in
+   automatically on this C64? » ; Y écrit `/SD/BBS/bbs.cfg` (`pseudo|motdepasse`, en clair, dit à l'écran). Au démarrage :
+   « Logging in as … » 2 s (une touche = accueil), puis connexion seule ; refus du serveur = accueil avec le message.
+   Accueil : « 4 Forget saved login » (fichier vidé). Vérifié sur le C64U (fichier relu par FTP, les trois cas).
+   Thème (style SID Jukebox), titre « BBS » géant + « boombass.net », chiffres 1-9 dans les menus et les listes : faits.
 5. Endurance et pannes (proxy `panne.py`), sécurité, déploiement sur le VPS (avec l'utilisateur), release.
