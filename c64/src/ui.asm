@@ -9,7 +9,9 @@
 // ---------------------------------------------------------------- thème (style du SID Jukebox)
 // Fond noir, titre géant « boombass.net » dont l'arc-en-ciel défile (accueil et menu), filets arc-en-ciel,
 // textes bleu clair, touches en blanc, aides en gris.
-        .const LOGO_COL = (40 - BIG_W) / 2
+        .const LOGO_W = BIG_W + 2 + 12          // « BBS » géant, 2 colonnes, « boombass.net »
+        .const LOGO_COL = (40 - LOGO_W) / 2
+        .const SMALL_COL = LOGO_COL + BIG_W + 2
 
 // écran vide + bandeau des écrans intérieurs : « boombass.net » en lettres de couleur, version à droite,
 // filet arc-en-ciel en ligne 1
@@ -40,7 +42,7 @@ e:      :at(40 - VTEXT.size() - 1, 0)
 }
 hd_text: .text  "boombass.net"
         .byte   0
-hd_col: .byte   10, 8, 7, 13, 3, 14, 4, 10, 1, 8, 7, 13
+hd_col: .byte   10, 4, 14, 3, 5, 7, 8, 2, 1, 10, 4, 14
 
 // ligne A : filet dont la couleur change toutes les 5 colonnes (huit couleurs de l'arc-en-ciel)
 rainbow_line: {
@@ -53,8 +55,9 @@ l:      lda     rl_cols,y
         bpl     l
         rts
 }
-        .var rb = List().add(2, 8, 7, 5, 3, 14, 4, 10)
-rl_cols: .fill 40, rb.get(floor(i / 5))
+// dégradé des vu-mètres du SID Jukebox v2.0 (player.asm, vucolors), une couleur par colonne
+rl_cols: .byte  4, 4, 4, 4, 4, 6, 6, 6, 6, 14, 14, 14, 14, 3, 3, 3, 3, 5, 5, 5
+        .byte   5, 13, 13, 13, 13, 7, 7, 7, 7, 8, 8, 8, 8, 8, 2, 2, 2, 2, 2, 2
 
 // titre géant en ligne A (3 lignes), couleurs animées ensuite par anim
 draw_logo: {
@@ -74,12 +77,22 @@ draw_logo: {
         cpy     #BIG_W
         bne     !-
         }
-        lda     #1
+        lda     #SMALL_COL          // « boombass.net » sur la ligne du bas du titre
+        sta     cx
+        jsr     setpos
+        ldy     #0
+!:      lda     hd_text,y
+        beq     !+
+        jsr     asc2scr
+        sta     (scr),y
+        iny
+        bne     !-
+!:      lda     #1
         sta     logo_on
         jmp     logo_colors
 }
 
-// couleurs du titre : une couleur par lettre (2 colonnes), décalée de anim_ph
+// couleurs du titre : une couleur par lettre géante (2 colonnes), puis une par petite lettre, décalées de anim_ph
 logo_colors: {
         lda     logo_row
         sta     cy
@@ -95,7 +108,6 @@ l:      tya
         tax
         lda     rainbow,x
         sta     (clr),y
-        stx     xsave
         tax                         // même couleur sur les 3 lignes
         tya
         pha
@@ -115,6 +127,25 @@ l:      tya
         iny
         cpy     #BIG_W
         bne     l
+        lda     logo_row            // petites lettres (ligne du bas)
+        clc
+        adc     #2
+        sta     cy
+        lda     #SMALL_COL
+        sta     cx
+        jsr     setpos
+        ldy     #0
+l2:     tya
+        clc
+        adc     #BIG_W / 2
+        adc     anim_ph
+        and     #7
+        tax
+        lda     rainbow,x
+        sta     (clr),y
+        iny
+        cpy     #12
+        bne     l2
         rts
 }
 
@@ -161,7 +192,7 @@ title_screen: {
         :center(9, "the BBS for the C64 Ultimate")
         rts
 }
-rainbow: .byte 2, 8, 7, 5, 3, 14, 4, 10
+rainbow: .byte 10, 4, 14, 3, 5, 7, 8, 2  // arc-en-ciel du logo du jukebox
 
 // texte p0 (jusqu'à 0 ou '|') dans la ligne de notification, en jaune. Garde la position et la couleur courantes.
 show_note: {
