@@ -484,11 +484,11 @@ again:  jsr     title_screen
         jsr     print_byte
         :ink(WHITE)
         :at(10, 12)
-        :print("L")
+        :print("1")
         :at(10, 14)
-        :print("R")
+        :print("2")
         :at(10, 16)
-        :print("Q")
+        :print("3")
         :ink(LIGHTBLUE)
         :at(13, 12)
         :print("Log in")
@@ -513,7 +513,14 @@ keys:   jsr     idle_key
         clc
         rts
 !:      jsr     upkey
-        cmp     #'Q'
+        cmp     #'1'                // chiffres : 1 = L, 2 = R, 3 = Q
+        bcc     nod
+        cmp     #'4'
+        bcs     nod
+        sbc     #'1' - 1            // (C = 0 : on retire '1')
+        tax
+        lda     login_map,x
+nod:    cmp     #'Q'
         bne     !+
         jmp     logoff
 !:      cmp     #'L'
@@ -682,7 +689,7 @@ skip:   pla
 
 // ---------------------------------------------------------------- menu principal
 
-        .var menu_keys = List().add("F", "M", "C", "D", "W", "Q")
+        .var menu_keys = List().add("1", "2", "3", "4", "5", "6")
         .var menu_labels = List().add("Forums", "Mail", "Chat", "Downloads", "Who's online", "Log off")
         .var menu_hints = List().add("talk about it", "private notes", "live rooms", "files for you", "who is here", "see you soon")
 menu: {
@@ -743,7 +750,14 @@ keys:   jsr     idle_key
         bne     !+
         jmp     connection_lost
 !:      jsr     upkey               // F7 ne déconnecte pas (touche « retour » partout ailleurs)
-        cmp     #'Q'
+        cmp     #'1'                // chiffres 1-6 = F M C D W Q
+        bcc     nod
+        cmp     #'7'
+        bcs     nod
+        sbc     #'1' - 1            // (C = 0 : on retire '1')
+        tax
+        lda     menu_map,x
+nod:    cmp     #'Q'
         bne     !+
         jmp     logoff
 !:      cmp     #'C'
@@ -1122,6 +1136,8 @@ r_sid:  .text "sid"
 
 // ---------------------------------------------------------------- variables de l'interface
 note_row: .byte NOTE_MENU
+login_map: .text "LRQ"
+menu_map: .text "FMCDWQ"
 logo_on: .byte 0
 logo_row: .byte 0
 anim_t:  .byte 0
