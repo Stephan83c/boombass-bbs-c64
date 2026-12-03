@@ -1,0 +1,43 @@
+# Serveur du BBS boombass.net (service systemd utilisateur d'un compte dédié).
+# Installé par deploy/deployer.sh. Code en lecture seule ; seule la base (data/db/) est inscriptible.
+# Ne pas redémarrer pendant qu'un C64 est connecté sans prévenir (la reconnexion automatique suit).
+[Unit]
+Description=BBS boombass.net
+
+[Service]
+WorkingDirectory=%h/bbs/app/server
+ExecStart=/usr/bin/python3 -m bbs --host 0.0.0.0 --port 6480 --db %h/bbs/data/db/bbs.db --dir %h/bbs/data
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindReadOnlyPaths=%h/bbs/app %h/bbs/data
+BindPaths=%h/bbs/data/db
+PrivateTmp=true
+PrivateDevices=true
+ProtectProc=invisible
+ProcSubset=pid
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+MemoryMax=300M
+TasksMax=128
+
+[Install]
+WantedBy=default.target
