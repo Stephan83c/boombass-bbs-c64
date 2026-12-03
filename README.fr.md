@@ -102,3 +102,7 @@ make deploy ULTIMATE=192.168.1.27                                    # l'envoie 
 | `docs/` | protocole |
 
 `SPEC.md` et `HISTORY.md` racontent la conception et la construction du projet.
+
+## Licence
+
+[GPL-3.0](LICENSE) © 2026 Stephan83c.

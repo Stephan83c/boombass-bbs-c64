@@ -101,3 +101,7 @@ make deploy ULTIMATE=192.168.1.27                                  # send and ru
 | `docs/` | protocol |
 
 `SPEC.md` and `HISTORY.md` (in French) tell how the project was designed and built.
+
+## License
+
+[GPL-3.0](LICENSE) © 2026 Stephan83c.
