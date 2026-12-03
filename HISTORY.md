@@ -110,11 +110,19 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   au seul jukebox. Rappel donné : R ne lance que les programmes d'un seul fichier de 28 Ko au plus.
 - Lien `~/bbs-fichier.sh` → `deploy/fichier.sh` dans le home de l'utilisateur (lien plutôt que copie : suit les mises
   à jour du dépôt ; à refaire si le dossier du projet est déplacé). Essayé depuis le home (`--liste`).
+- Annonce Discord rédigée (version longue, puis message court choisi par l'utilisateur : client rapide, chat, forums,
+  courrier, téléchargement et lancement, lien vers la dernière release).
+- Question « F1 room ? » : dans le chat, F1 passe au salon suivant (lobby → c64 → sid). Libellé jugé peu parlant :
+  « F1 next room » proposé pour la prochaine version du client.
+- Question « ça marche en telnet ? » : non, le serveur ne parle que le protocole du client maison. Accès telnet
+  (B3 : port à part, menus dessinés par le serveur en PETSCII/ASCII, mêmes comptes) présenté ; **l'utilisateur ne le
+  veut pas pour l'instant** (« c'est très bien comme ça »).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
   l'utilisateur ne veut rien dans la mémoire du jukebox (pas de v2.1).
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
+- Libellé du chat « F1 room » → « F1 next room » (proposé, à la prochaine version du client).
 - Prochaine release : contiendra `LICENSE` ; à faire aussi pour tout changement du client (la v1.0 ne change pas pour
   le passage à 6 caractères, le message vient du serveur).
