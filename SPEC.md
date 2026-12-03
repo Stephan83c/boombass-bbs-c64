@@ -111,4 +111,4 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
    minute), aucune déconnexion, toujours au menu.
 5 bis. Faits le 2026-12-03 : relecture sécurité du serveur (6 trous corrigés, voir HISTORY.md) et mise en ligne sur le VPS
    (port 6480, service systemd utilisateur durci, `deploy/deployer.sh`). Restent : éditeur du scroller du jukebox
-   (menu 7, via un point d'entrée local de web.py ; en suspens), dépôt GitHub et release.
+   (menu 7, via un point d'entrée local de web.py ; en suspens). Dépôt GitHub et release v1.0 : faits le 2026-12-03.

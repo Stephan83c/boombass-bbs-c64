@@ -84,7 +84,14 @@ code en lecture seule, seule la base est inscriptible. `deploy/deployer.sh` test
 L'utilisateur a activé le linger, ouvert 6480 dans firewalld et changé le mot de passe SSH provisoire. Vérifié depuis
 le PC par Internet.
 
+### Dépôt GitHub et release v1.0
+Avant publication : nom du compte du VPS retiré de `deploy/bbs.service` (historique local réécrit, rien n'était encore
+poussé), alias SSH renommé `bbs-vps`, historique entier vérifié (adresse noreply seulement). README en anglais et en
+français. Client passé en v1.0 (seules les deux chaînes de version changent par rapport à la v0.1 testée sur le C64U).
+Dépôt public `Stephan83c/boombass-bbs-c64`, tag `v1.0`, release avec `bbs.prg` (relu identique après téléchargement).
+Le SID Jukebox v2.0 (identique à sa release) est proposé dans les téléchargements du BBS.
+
 ## Reste à faire (au 2026-11-28)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
   l'utilisateur ne veut rien dans la mémoire du jukebox (pas de v2.1).
-- ~~Relecture sécurité ; mise en ligne~~ (faits le 2026-12-03). Dépôt GitHub (adresse noreply) et release.
+- ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
