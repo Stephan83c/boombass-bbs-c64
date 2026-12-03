@@ -67,8 +67,24 @@ propre (IOINIT, RESTOR, CINT, BASIC) puis RUN. Vérifié : le jukebox v2.0 tél�
 Bugs : pointeur du nom écrasé par le changement de dossier ; copie du chargeur en `dex/bpl` limitée à 128 octets (trouvé
 dans VICE avec `tests/runtest.asm`).
 
+## 2026-12-03 : relecture sécurité et mise en ligne
+
+### Relecture sécurité (`e5cb9e4`)
+Bon point de départ (SQL paramétré, textes nettoyés, chemins filtrés, scrypt), mais 6 trous prouvés par des essais :
+client qui ne lit plus jamais oublié (`close()` d'asyncio attend le client : une IP a tenu 21 sessions pour 6
+permises ; corrigé par `transport.abort()`, délai sur `drain()`, coupure à 256 Ko en attente), lignes `B` sans fin en
+mémoire, aucune limite de messages, entier énorme qui coupait la connexion (`OverflowError` de SQLite), scrypt mis en
+file sans limite, refus de POST/REPLY/SEND envoyé avant `END` (décalait le dialogue). 6 tests ajoutés (20 en tout), qui
+échouent sur l'ancien code. Piège asyncio noté dans `BaseC64/bugs.md`. Laissés en l'état : mot de passe de 4
+caractères minimum, mots de passe en clair (B7), plafond global de 200 connexions.
+
+### Mise en ligne (`cf90eb2`)
+Compte dédié sur le VPS (Fedora 44, Python 3.14), clé SSH dédiée, service systemd utilisateur durci (exposition 1,5) :
+code en lecture seule, seule la base est inscriptible. `deploy/deployer.sh` teste sur le VPS avant de basculer.
+L'utilisateur a activé le linger, ouvert 6480 dans firewalld et changé le mot de passe SSH provisoire. Vérifié depuis
+le PC par Internet.
+
 ## Reste à faire (au 2026-11-28)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
   l'utilisateur ne veut rien dans la mémoire du jukebox (pas de v2.1).
-- Relecture sécurité du serveur ; mise en ligne sur boombass (port 6480, service systemd durci, accès SSH donné par
-  l'utilisateur) ; dépôt GitHub (adresse noreply) et release.
+- ~~Relecture sécurité ; mise en ligne~~ (faits le 2026-12-03). Dépôt GitHub (adresse noreply) et release.
