@@ -27,7 +27,7 @@ reçu ou stocké à cet alphabet : accents enlevés (é → e), guillemets typog
 | Élément | Limite |
 |---|---|
 | Pseudo | 3-12 caractères, lettres, chiffres, `-` ; unique sans tenir compte de la casse |
-| Mot de passe | 4-16 caractères imprimables, sans `|` (circule **en clair**) |
+| Mot de passe | 6-16 caractères imprimables (minimum pour les comptes créés depuis le 2026-12-03 ; avant : 4), sans `|` (circule **en clair**) |
 | Titre de sujet, objet de courrier | 1-30 caractères |
 | Ligne de texte (`B`) | 38 caractères (le serveur coupe les lignes plus longues aux mots) |
 | Texte d'un message | 1-100 lignes |

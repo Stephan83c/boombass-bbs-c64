@@ -120,7 +120,9 @@ async def test_hello_register_login(bbs):
     assert (await c.cmd("REGISTER|ab|secret"))[0].startswith("ERR|PARAM")
     assert (await c.cmd("REGISTER|Alice|secret")) == ["OK|Alice"]
     d = await bbs()
-    assert (await d.cmd("REGISTER|alice|other"))[0].startswith("ERR|TAKEN")
+    assert (await d.cmd("REGISTER|alice|others"))[0].startswith("ERR|TAKEN")
+    assert (await d.cmd("REGISTER|bob|short"))[0].startswith("ERR|PARAM")       # 6 caractères minimum
+    assert (await d.cmd("REGISTER|bob|" + "x" * 17))[0].startswith("ERR|PARAM")
     assert (await d.cmd("LOGIN|alice|wrong"))[0].startswith("ERR|BADLOGIN")
     assert (await d.cmd("LOGIN|nobody|wrong"))[0].startswith("ERR|BADLOGIN")
     assert (await d.cmd("LOGIN|ALICE|secret")) == ["OK|Alice|0"]

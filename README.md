@@ -33,7 +33,7 @@ network interface (UCI/TCP); no modem emulation, no terminal program.
 2. On the C64 Ultimate, enable the **Command Interface** (Ultimate menu, *C64 and cartridge settings*) and make sure
    the network is up.
 3. Run `bbs.prg` (from the SD card, a USB stick, or the REST API). It connects to `boombass.net`, port 6480.
-4. Choose **2 Register a new account** (nick: 3-12 letters, digits or `-`; password: 4-16 characters).
+4. Choose **2 Register a new account** (nick: 3-12 letters, digits or `-`; password: 6-16 characters).
 
 > **Passwords travel unencrypted** between the C64 and the server (there is no TLS on the C64). Do not reuse a
 > password that you use anywhere else. On the server they are stored hashed (scrypt).

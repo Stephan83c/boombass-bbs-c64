@@ -33,7 +33,7 @@ réseau de l'Ultimate (UCI/TCP) : ni émulation de modem, ni programme de termin
 2. Sur le C64 Ultimate, activer la **Command Interface** (menu de l'Ultimate, *C64 and cartridge settings*) et
    vérifier que le réseau fonctionne.
 3. Lancer `bbs.prg` (depuis la carte SD, une clé USB ou l'API REST). Il se connecte à `boombass.net`, port 6480.
-4. Choisir **2 Register a new account** (pseudo : 3 à 12 lettres, chiffres ou `-` ; mot de passe : 4 à 16 caractères).
+4. Choisir **2 Register a new account** (pseudo : 3 à 12 lettres, chiffres ou `-` ; mot de passe : 6 à 16 caractères).
 
 > **Les mots de passe circulent en clair** entre le C64 et le serveur (pas de TLS sur le C64). Ne pas reprendre un mot
 > de passe utilisé ailleurs. Sur le serveur, ils sont stockés hachés (scrypt).

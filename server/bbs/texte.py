@@ -74,4 +74,4 @@ def pseudo_valide(pseudo: str) -> bool:
 
 
 def mot_de_passe_valide(mdp: str) -> bool:
-    return 4 <= len(mdp) <= 16 and all(" " <= c <= "~" and c != "|" for c in mdp)
+    return 6 <= len(mdp) <= 16 and all(" " <= c <= "~" and c != "|" for c in mdp)

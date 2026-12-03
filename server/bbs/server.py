@@ -368,7 +368,7 @@ class Session:
         if self.compte:
             return erreur("STATE", "already logged in")
         if not pseudo_valide(nick) or not mot_de_passe_valide(mdp):
-            return erreur("PARAM", "nick 3-12 letters/digits/-, password 4-16")
+            return erreur("PARAM", "nick 3-12 letters/digits/-, password 6-16")
         if self.hub.comptes_ip.nombre(self.ip) >= self.hub.r.comptes_ip_jour:
             return erreur("LIMIT", "too many new accounts today")
         if self.hub.base.compte(nick):
