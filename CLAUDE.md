@@ -10,4 +10,6 @@ Règles communes et pièges de l'Ultimate : `~/Projet_C64/BaseC64/` (lire `ultim
 - Déploiement : `deploy/deployer.sh` (alias SSH `bbs-vps`, clé dédiée) déploie HEAD dans `~/bbs/app`, teste sur le
   VPS, puis redémarre le service utilisateur `bbs` (port 6480). Données : `~/bbs/data` (`db/bbs.db`, `banned_*.txt`,
   `files/index.txt`), jamais écrasées. Journal : `ssh bbs-vps journalctl --user -u bbs -f`.
+- Fichiers à télécharger : `deploy/fichier.sh FICHIER "description" [nom]` (vérifie nom et taille, envoi relu, index sans
+  doublon, puis liste vue par le code du serveur) ; `--liste`, `--retirer nom`.
 - Git : commits avec l'adresse noreply GitHub (config locale du dépôt), jamais l'adresse Gmail.

@@ -71,7 +71,7 @@ python3 -m bbs --port 6480 --db bbs.db --dir data
 
 - `data/files/index.txt`: the files offered for download, one `name|description` per line (names: lower-case
   letters, digits, `.` and `-`, 16 characters at most; files of 64 KB at most, next to `index.txt`). Re-read on
-  every request.
+  every request. `deploy/fichier.sh FILE "description" [name]` adds one to a server reached over SSH (checks, upload, index).
 - `data/banned_ips.txt`, `data/banned_words.txt`: one entry per line (banned words are replaced by `*`).
 - Abuse limits (connections per IP, commands per minute, accounts per IP per day, failed logins, messages per hour,
   clients that stop reading): `Reglages` in `server/bbs/server.py`, listed in the protocol document.
