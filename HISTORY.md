@@ -108,6 +108,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   `index.txt` réécrit sans doublon ; liste affichée par le code même du serveur (`Session.fichiers`). Essayé sur le
   serveur en ligne avec un fichier jetable (refus, apostrophe dans la description, remplacement, retrait), liste revenue
   au seul jukebox. Rappel donné : R ne lance que les programmes d'un seul fichier de 28 Ko au plus.
+- Lien `~/bbs-fichier.sh` → `deploy/fichier.sh` dans le home de l'utilisateur (lien plutôt que copie : suit les mises
+  à jour du dépôt ; à refaire si le dossier du projet est déplacé). Essayé depuis le home (`--liste`).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
