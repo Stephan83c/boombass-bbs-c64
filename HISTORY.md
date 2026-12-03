@@ -75,23 +75,38 @@ client qui ne lit plus jamais oublié (`close()` d'asyncio attend le client : un
 permises ; corrigé par `transport.abort()`, délai sur `drain()`, coupure à 256 Ko en attente), lignes `B` sans fin en
 mémoire, aucune limite de messages, entier énorme qui coupait la connexion (`OverflowError` de SQLite), scrypt mis en
 file sans limite, refus de POST/REPLY/SEND envoyé avant `END` (décalait le dialogue). 6 tests ajoutés (20 en tout), qui
-échouent sur l'ancien code. Piège asyncio noté dans `BaseC64/bugs.md`. Laissés en l'état : mot de passe de 4
-caractères minimum, mots de passe en clair (B7), plafond global de 200 connexions.
+échouent sur l'ancien code. Piège asyncio noté dans `BaseC64/bugs.md`. Laissés en l'état : mots de passe en clair
+(B7), plafond global de 200 connexions (le minimum de 4 caractères est passé à 6 le soir même, voir plus bas).
 
-### Mise en ligne (`cf90eb2`)
+### Mise en ligne (`612004b`)
 Compte dédié sur le VPS (Fedora 44, Python 3.14), clé SSH dédiée, service systemd utilisateur durci (exposition 1,5) :
 code en lecture seule, seule la base est inscriptible. `deploy/deployer.sh` teste sur le VPS avant de basculer.
 L'utilisateur a activé le linger, ouvert 6480 dans firewalld et changé le mot de passe SSH provisoire. Vérifié depuis
 le PC par Internet.
 
-### Dépôt GitHub et release v1.0
+### Dépôt GitHub et release v1.0 (`015cd87`, tag `v1.0`)
 Avant publication : nom du compte du VPS retiré de `deploy/bbs.service` (historique local réécrit, rien n'était encore
 poussé), alias SSH renommé `bbs-vps`, historique entier vérifié (adresse noreply seulement). README en anglais et en
 français. Client passé en v1.0 (seules les deux chaînes de version changent par rapport à la v0.1 testée sur le C64U).
 Dépôt public `Stephan83c/boombass-bbs-c64`, tag `v1.0`, release avec `bbs.prg` (relu identique après téléchargement).
 Le SID Jukebox v2.0 (identique à sa release) est proposé dans les téléchargements du BBS.
 
-## Reste à faire (au 2026-11-28)
+### Après la release
+- Licence **GPL-3.0** (`593af4a`), comme My SID Jukebox ; ajoutée après le tag, qui n'a pas été déplacé (l'archive
+  des sources de la v1.0 n'a donc pas `LICENSE`).
+- Capture de l'écran d'accueil dans les README (`3c632e9`), relue dans la mémoire du vrai C64U par `ecran_png.py`, client
+  v1.0 connecté au serveur en ligne. Choix de l'utilisateur : l'accueil seulement, aucun compte de démo sur le serveur.
+- Mot de passe : **6 caractères minimum** à la création (`2ecb94a`, déployé) ; la connexion des comptes existants ne
+  vérifie pas la longueur. Vérifié depuis Internet (5 caractères refusés, aucun compte créé).
+- Client v1.0 déposé par FTP dans `/SD/ftp/PROG/bbs.prg` du C64U (relu identique).
+- **Premier usage réel** : l'utilisateur s'est connecté au serveur en ligne depuis son C64U, a choisi la connexion
+  automatique (`/SD/BBS/bbs.cfg`) et a téléchargé le jukebox (`/SD/BBS/jukebox-sid.prg`, 8 776 octets). Anciens
+  fichiers de test du 28/11 (`bbs.prg` de 13 Ko, `hello.txt`) effacés de `/SD/BBS` à sa demande.
+
+## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
   l'utilisateur ne veut rien dans la mémoire du jukebox (pas de v2.1).
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
+- Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
+- Prochaine release : contiendra `LICENSE` ; à faire aussi pour tout changement du client (la v1.0 ne change pas pour
+  le passage à 6 caractères, le message vient du serveur).
