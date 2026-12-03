@@ -120,6 +120,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - **1541 Ultimate-II+** (signalé par l'utilisateur) : pas de `/SD` ni de `/USB1`, la clé est `/USB0`. Le client
   essaie maintenant `/SD`, `/USB0` puis `/USB1` (`dos_folder`) pour les téléchargements, **R** et `bbs.cfg`. Compilé,
   pas encore essayé sur un Ultimate-II+. Version laissée à 1.0 à la demande de l'utilisateur.
+  `bbs.prg` de la release v1.0 remplacé par ce client (16 031 octets, relu identique ; le tag ne bouge pas, ses
+  sources n'ont donc pas `/USB0`).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
