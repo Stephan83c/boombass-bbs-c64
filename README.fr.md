@@ -7,6 +7,10 @@ BBS telnet, le serveur envoie des **données** (listes, messages, lignes de chat
 l'interface : menus numérotés, éditeur de texte local, défilement, notifications. Il parle au serveur par l'interface
 réseau de l'Ultimate (UCI/TCP) : ni émulation de modem, ni programme de terminal.
 
+![Écran d'accueil, capturé sur un vrai C64 Ultimate](docs/accueil.png)
+
+*L'écran d'accueil, relu dans la mémoire d'un vrai C64 Ultimate par son API REST (`c64/tools/ecran_png.py`).*
+
 - **Forums** : 5 forums, sujets et réponses, pages de 9 sujets / 5 messages.
 - **Courrier privé** : compteur de non-lus au menu, notification à l'arrivée d'un courrier.
 - **Chat en direct** : 3 salles (`lobby`, `c64`, `sid`) avec les 10 dernières lignes, une couleur par pseudo.

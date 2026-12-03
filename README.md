@@ -7,6 +7,10 @@ Unlike a telnet BBS, the server sends **data** (lists, messages, chat lines) and
 numbered menus, a local text editor, scrolling, notifications. It talks to the server through the Ultimate's
 network interface (UCI/TCP); no modem emulation, no terminal program.
 
+![Welcome screen, captured on a real C64 Ultimate](docs/accueil.png)
+
+*The welcome screen, read from the memory of a real C64 Ultimate through its REST API (`c64/tools/ecran_png.py`).*
+
 - **Forums**: 5 boards, topics and replies, pages of 9 topics / 5 messages.
 - **Private mail**: unread counter on the menu, a notification when new mail arrives.
 - **Live chat**: 3 rooms (`lobby`, `c64`, `sid`) with the last 10 lines, one colour per nick.
