@@ -37,8 +37,9 @@ reçu ou stocké à cet alphabet : accents enlevés (é → e), guillemets typog
 
 `ERR|CODE|message lisible`. Codes : `UNKNOWN` (commande inconnue), `PARAM` (paramètres faux), `TOOLONG`,
 `NOAUTH` (connexion au compte nécessaire), `BADLOGIN` (pseudo ou mot de passe faux), `TAKEN` (pseudo pris),
-`NOTFOUND`, `LIMIT` (trop de requêtes/comptes/essais : attendre), `STATE` (commande impossible maintenant),
-`BANNED`.
+`NOTFOUND`, `LIMIT` (trop de requêtes/comptes/essais/messages : attendre), `STATE` (commande impossible
+maintenant), `BANNED`, `SERVER` (erreur interne, la connexion reste ouverte). Les nombres sont des entiers 32 bits
+(`PARAM` au-delà).
 
 ## Commandes
 
@@ -67,7 +68,8 @@ Une connexion au même compte depuis ailleurs coupe l'ancienne (`BYE|LOGGED IN E
 
 **Envoi d'un texte** (après `POST`, `REPLY`, `SEND`) : le client envoie ses lignes `B|texte` puis `END` ; le serveur
 ne répond qu'après `END`. `ABORT` à la place de `END` annule (`OK`). Pendant un texte, seuls `B`, `END`, `ABORT` et
-`PING` sont acceptés ; une ligne vide est `B|`.
+`PING` sont acceptés ; une ligne vide est `B|`. Un refus (`NOTFOUND`, `PARAM`, `LIMIT`…) arrive lui aussi
+après `END`, jamais juste après l'en-tête. Au-delà de 200 lignes `B`, les suivantes sont ignorées (`TOOLONG` à `END`).
 
 ### Courrier (messages privés)
 
@@ -112,7 +114,11 @@ du serveur, index `files/index.txt` : `nom|description` par ligne). Noms : 1-16 
 
 - Première commande sous 20 s ; inactivité maximale 300 s (le client envoie `PING` toutes les 60 s s'il n'a rien
   d'autre à dire) ; fermeture par RST.
-- 6 connexions par IP (la plus ancienne est coupée par RST), 200 au total.
+- 6 connexions par IP (la plus ancienne est coupée par RST), 200 au total ; 30 nouvelles connexions par IP et par
+  minute (au-delà : RST dès l'acceptation).
 - 60 commandes par minute (les lignes `B` ne comptent pas), 1 phrase de chat par seconde en moyenne (rafale 5).
-- 3 créations de compte par IP et par 24 h ; 5 échecs de connexion par IP par 10 min.
+- Sujets, réponses et courriers : 10 d'affilée par compte, puis 60 par heure (le compteur survit aux reconnexions).
+- Un client qui ne lit plus est coupé (plus de 256 Ko en attente, ou tampon non vidé en 120 s).
+- 3 créations de compte par IP et par 24 h ; 5 échecs de connexion par IP par 10 min (une tentative compte dès
+  son début) ; 2 calculs scrypt à la fois sur tout le serveur.
 - `banned_ips.txt`, `banned_words.txt` (mots remplacés par des `*`).

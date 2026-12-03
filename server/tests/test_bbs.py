@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import socket
 
 import pytest
 
+from bbs import server as srv
 from bbs.server import Reglages, lancer
 from bbs.texte import censurer, couper, nettoyer
 
@@ -58,12 +60,19 @@ class Client:
 
 
 @pytest.fixture
-async def bbs(tmp_path):
+def reglages():
+    return {"messages_rafale": 100}
+
+
+@pytest.fixture
+async def bbs(tmp_path, reglages):
     (tmp_path / "files").mkdir()
     (tmp_path / "files" / "demo.prg").write_bytes(bytes(range(200)))
-    (tmp_path / "files" / "index.txt").write_text("demo.prg|A demo\nabsent.prg|missing\n")
+    (tmp_path / "files" / "gros.prg").write_bytes(bytes(65000))
+    (tmp_path / "files" / "index.txt").write_text("demo.prg|A demo\nabsent.prg|missing\ngros.prg|big\n")
     (tmp_path / "banned_words.txt").write_text("zut\n")
-    serveur, hub = await lancer("127.0.0.1", 0, Reglages(db=str(tmp_path / "t.db"), dossier=str(tmp_path)))
+    serveur, hub = await lancer("127.0.0.1", 0, Reglages(db=str(tmp_path / "t.db"), dossier=str(tmp_path),
+                                                          **reglages))
     port = serveur.sockets[0].getsockname()[1]
     clients = []
 
@@ -78,6 +87,7 @@ async def bbs(tmp_path):
         return c
 
     nouveau.hub = hub
+    nouveau.port = port
     yield nouveau
     for c in clients:
         c.w.close()
@@ -231,9 +241,76 @@ async def test_chat_limite(bbs):
 # --- fichiers --------------------------------------------------------------
 async def test_fichiers(bbs):
     a = await bbs("alice")
-    assert (await a.cmd("FILES|1")) == ["D|1|200|demo.prg|A demo", "END|1|1"]
+    assert (await a.cmd("FILES|1")) == ["D|1|200|demo.prg|A demo", "D|2|65000|gros.prg|big", "END|1|1"]
     r = await a.cmd("GET|1")
     donnees = b"".join(bytes.fromhex(l[2:]) for l in r[:-1])
     assert donnees == bytes(range(200)) and len(r) == 5
     assert r[-1] == f"END|200|{sum(range(200))}"
-    assert (await a.cmd("GET|2"))[0].startswith("ERR|NOTFOUND")
+    assert (await a.cmd("GET|3"))[0].startswith("ERR|NOTFOUND")
+
+
+# --- robustesse (relecture sécurité du 2026-12-03) ---------------------------
+async def test_parametres_enormes(bbs):
+    a = await bbs("alice")
+    for cmd in ("TOPICS|1|99999999999999999999", "READ|99999999999999999999|1", "MDEL|-99999999999999999999"):
+        assert (await a.cmd(cmd))[0].startswith("ERR|PARAM")
+    assert (await a.cmd("PING")) == ["PONG"]
+
+
+async def test_refus_apres_end(bbs):
+    """Un texte refusé (forum, sujet ou destinataire inconnu, titre vide) ne répond qu'après END."""
+    a = await bbs("alice")
+    for entete in ("POST|99|T", "POST|99999999999999999999|T", "POST|1|", "REPLY|99", "SEND|nobody|x"):
+        assert (await a.texte(entete, ["x", "y"]))[0].startswith("ERR|"), entete
+        assert (await a.cmd("PING")) == ["PONG"], entete       # pas de décalage
+
+
+async def test_texte_sans_fin(bbs):
+    a = await bbs("alice")
+    a.envoyer("POST|1|T")
+    for _ in range(20):
+        a.w.write(("B|" + "y" * 150 + "\n").encode() * 100)
+        await a.w.drain()
+    assert (await a.cmd("PING")) == ["PONG"]
+    s = next(x for x in bbs.hub.sessions if x.compte and x.compte.nick == "alice")
+    assert len(s.texte_en_cours["lignes"]) <= srv.LIGNES_MAX + srv.LARGEUR
+    assert (await a.cmd("END"))[0].startswith("ERR|TOOLONG")
+
+
+@pytest.mark.parametrize("reglages", [{"messages_rafale": 3}])
+async def test_limite_messages(bbs):
+    a = await bbs("alice")
+    reps = [(await a.texte("POST|1|T", ["x"]))[0] for _ in range(3)]
+    reps.append((await a.texte("SEND|alice|T", ["x"]))[0])
+    assert reps[:3] == ["OK|1", "OK|2", "OK|3"] and reps[3].startswith("ERR|LIMIT")
+    b = await bbs("alice")                         # se reconnecter ne remet pas le compteur à zéro
+    assert (await b.texte("REPLY|1", ["x"]))[0].startswith("ERR|LIMIT")
+
+
+@pytest.mark.parametrize("reglages", [{"connexions_ip_min": 3}])
+async def test_limite_connexions(bbs):
+    for _ in range(3):
+        c = await bbs()
+        assert (await c.cmd("PING")) == ["PONG"]
+    c = await bbs()
+    with pytest.raises((ConnectionError, asyncio.IncompleteReadError, AssertionError)):
+        r = await c.cmd("PING")
+        assert r == ["PONG"]
+
+
+async def test_client_qui_ne_lit_plus(bbs, monkeypatch):
+    """Un client qui ne lit plus est coupé et ne compte plus dans les limites."""
+    monkeypatch.setattr(srv, "DELAI_ENVOI", 1.0)
+    await bbs("zombie")                            # crée le compte
+    s = socket.socket()
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1024)
+    s.connect(("127.0.0.1", bbs.port))
+    s.sendall(b"LOGIN|zombie|secret\n" + b"GET|2\n" * 40)
+    try:
+        for _ in range(50):
+            await asyncio.sleep(0.1)
+            if not any(x.compte and x.compte.nick == "zombie" for x in bbs.hub.sessions):
+                break
+        assert not any(x.compte and x.compte.nick == "zombie" for x in bbs.hub.sessions)
+    finally:
+        s.close()

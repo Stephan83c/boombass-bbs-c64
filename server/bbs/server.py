@@ -35,6 +35,9 @@ PAR_PAGE_COURRIER = 9
 PAR_PAGE_FICHIERS = 9
 OCTETS_PAR_X = 64
 TAILLE_FICHIER_MAX = 65535  # le C64 compte les octets sur 16 bits
+LIGNES_B_MAX = 2 * LIGNES_MAX  # lignes B reçues par texte, au-delà elles sont ignorées
+TAMPON_MAX = 256 * 1024     # octets en attente d'envoi : au-delà, le client ne lit plus, on coupe
+DELAI_ENVOI = 120.0         # secondes pour vider le tampon (un GET de 64 Ko prend ~40 s sur le C64U)
 
 
 @dataclass
@@ -49,6 +52,10 @@ class Reglages:
     comptes_ip_jour: int = 3
     echecs_ip: int = 5
     echecs_fenetre: float = 600.0
+    connexions_ip_min: int = 30      # nouvelles connexions par IP et par minute
+    messages_rafale: int = 10        # sujets, réponses et courriers d'affilée par compte...
+    messages_par_heure: int = 60     # ... puis ce débit
+    hachages: int = 2                # calculs scrypt simultanés (16 Mo chacun)
 
 
 class Seau:
@@ -84,6 +91,11 @@ class Fenetre:
     def ajouter(self, cle: str) -> None:
         self.ev[cle].append(time.monotonic())
 
+    def retirer(self, cle: str) -> None:
+        """Annule le dernier `ajouter` (tentative réservée puis réussie)."""
+        if self.ev[cle]:
+            self.ev[cle].pop()
+
 
 def lire_liste(chemin: str) -> list[str]:
     try:
@@ -94,14 +106,26 @@ def lire_liste(chemin: str) -> list[str]:
 
 
 def couper_rst(writer: asyncio.StreamWriter) -> None:
-    """Ferme par un RST (SO_LINGER à 0) : l'Ultimate libère alors son socket (BaseC64/ultimate.md)."""
+    """Ferme par un RST (SO_LINGER à 0) : l'Ultimate libère alors son socket (BaseC64/ultimate.md).
+
+    abort() et non close() : close() attend que le tampon d'envoi se vide, ce qui n'arrive jamais
+    si le client ne lit plus (la session restait alors comptée indéfiniment).
+    """
     sock = writer.get_extra_info("socket")
     if sock is not None:
         try:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
         except OSError:
             pass
-    writer.close()
+    writer.transport.abort()
+
+
+def entier(texte: str) -> int:
+    """Entier d'un paramètre, borné à 32 bits (SQLite lève OverflowError au-delà de 64)."""
+    n = int(texte)
+    if not -2 ** 31 <= n < 2 ** 31:
+        raise ValueError
+    return n
 
 
 def erreur(code: str, texte: str) -> list[str]:
@@ -117,6 +141,20 @@ class Hub:
         self.histo: dict[str, collections.deque] = {s: collections.deque(maxlen=HISTO_CHAT) for s in SALLES}
         self.comptes_ip = Fenetre(86400)
         self.echecs_ip = Fenetre(reglages.echecs_fenetre)
+        self.connexions_ip = Fenetre(60)
+        self.messages: dict[int, Seau] = {}              # par compte : survit aux reconnexions
+        self.hachage = asyncio.Semaphore(reglages.hachages)
+
+    async def hacher(self, fonction, *args):
+        """scrypt dans un fil, au plus `hachages` à la fois (mémoire et CPU bornés)."""
+        async with self.hachage:
+            return await asyncio.to_thread(fonction, *args)
+
+    def peut_poster(self, uid: int) -> bool:
+        seau = self.messages.get(uid)
+        if seau is None:
+            seau = self.messages[uid] = Seau(self.r.messages_par_heure / 3600, self.r.messages_rafale)
+        return seau.prendre()
 
     def chemin(self, nom: str) -> str:
         return os.path.join(self.r.dossier, nom)
@@ -139,9 +177,11 @@ class Hub:
     # --- connexions --------------------------------------------------------
     async def connexion(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         ip = (writer.get_extra_info("peername") or ("?",))[0]
-        if self.ip_bannie(ip) or len(self.sessions) >= self.r.total:
+        if (self.ip_bannie(ip) or len(self.sessions) >= self.r.total
+                or self.connexions_ip.nombre(ip) >= self.r.connexions_ip_min):
             couper_rst(writer)
             return
+        self.connexions_ip.ajouter(ip)
         meme_ip = [s for s in self.sessions if s.ip == ip]
         if len(meme_ip) >= self.r.par_ip:
             meme_ip[0].fermer(rst=True)
@@ -194,6 +234,18 @@ class Session:
         if self.ferme or not lignes:
             return
         self.w.write(("\n".join(lignes) + "\n").encode("ascii", "replace"))
+        if self.w.transport.get_write_buffer_size() > TAMPON_MAX:
+            log.info("client qui ne lit plus %s", self.ip)
+            self.hub.oublier(self)
+            self.fermer(rst=True)
+
+    async def vider(self) -> bool:
+        """Attend que le client ait lu ; False s'il ne lit plus."""
+        try:
+            await asyncio.wait_for(self.w.drain(), DELAI_ENVOI)
+            return True
+        except asyncio.TimeoutError:
+            return False
 
     def fermer(self, rst: bool) -> None:
         if self.ferme:
@@ -225,7 +277,8 @@ class Session:
             if self.ferme:
                 return
             self.pousser(reponse)
-            await self.w.drain()
+            if not await self.vider():
+                return
 
     async def traiter(self, ligne: str) -> list[str]:
         champs = ligne.split("|")
@@ -246,13 +299,22 @@ class Session:
             return erreur("NOAUTH", "please log in")
         try:
             return await getattr(self, nom)(args)
-        except (ValueError, IndexError):
+        except (ValueError, IndexError, OverflowError):
             return erreur("PARAM", "bad parameters")
+        except (ConnectionError, asyncio.CancelledError):
+            raise
+        except Exception:
+            log.exception("commande %r de %s", cmd, self.ip)
+            return erreur("SERVER", "server error")
 
     # --- textes multi-lignes -----------------------------------------------
     def ligne_de_texte(self, cmd: str, ligne: str) -> list[str]:
         t = self.texte_en_cours
         if cmd == "B":
+            t["recues"] += 1
+            if t["recues"] > LIGNES_B_MAX or len(t["lignes"]) > LIGNES_MAX:
+                t["trop"] = True                    # rien de plus en mémoire
+                return []
             texte = ligne[2:] if len(ligne) > 1 else ""
             for morceau in couper(self.hub.texte(texte), LARGEUR):
                 t["lignes"].append(morceau)
@@ -269,15 +331,21 @@ class Session:
             lignes = t["lignes"]
             while lignes and not lignes[-1]:
                 lignes.pop()
-            if t.get("trop"):
+            if t["refus"]:
+                return t["refus"]
+            if t["trop"]:
                 return erreur("TOOLONG", f"max {LIGNES_MAX} lines")
             if not lignes:
                 return erreur("PARAM", "empty message")
+            if not self.hub.peut_poster(self.compte.id):
+                return erreur("LIMIT", "too many messages, wait a little")
             return t["fin"]("\n".join(lignes))
         return erreur("STATE", "send B lines, then END or ABORT")
 
-    def attendre_texte(self, fin) -> list[str]:
-        self.texte_en_cours = {"lignes": [], "fin": fin}
+    def attendre_texte(self, fin=None, refus: list[str] | None = None) -> list[str]:
+        """Le client envoie toujours son texte avant de lire la réponse (protocole) : un refus
+        (`refus`) est donc gardé jusqu'à END, sinon le dialogue serait décalé."""
+        self.texte_en_cours = {"lignes": [], "fin": fin, "refus": refus, "recues": 0, "trop": False}
         return []
 
     # --- connexion au compte -----------------------------------------------
@@ -289,7 +357,7 @@ class Session:
 
     async def c_quit(self, args):
         self.pousser(["BYE|goodbye"])
-        await self.w.drain()
+        await self.vider()
         self.ferme_proprement = True
         self.hub.oublier(self)
         self.fermer(rst=False)
@@ -305,12 +373,13 @@ class Session:
             return erreur("LIMIT", "too many new accounts today")
         if self.hub.base.compte(nick):
             return erreur("TAKEN", "nick already taken")
+        self.hub.comptes_ip.ajouter(self.ip)        # réservé avant le calcul : pas de course
         sel = dbm.nouveau_sel()
-        h = await asyncio.to_thread(dbm.hacher, mdp, sel)
-        compte = self.hub.base.creer_compte(nick, sel, h)
+        h = await self.hub.hacher(dbm.hacher, mdp, sel)
+        compte = self.hub.base.creer_compte(nick, sel, h) if not self.ferme else None
         if compte is None:
+            self.hub.comptes_ip.retirer(self.ip)
             return erreur("TAKEN", "nick already taken")
-        self.hub.comptes_ip.ajouter(self.ip)
         self.compte = compte
         log.info("nouveau compte %s (%s)", nick, self.ip)
         return [f"OK|{compte.nick}"]
@@ -323,10 +392,13 @@ class Session:
             return erreur("LIMIT", "too many failed logins, wait 10 minutes")
         trouve = self.hub.base.secret(nick) if pseudo_valide(nick) else None
         sel, h = (trouve[1], trouve[2]) if trouve else (b"0" * 16, b"")
-        ok = await asyncio.to_thread(dbm.verifier, mdp, sel, h)   # même coût si le pseudo n'existe pas
+        self.hub.echecs_ip.ajouter(self.ip)        # compté avant le calcul, retiré si c'est bon
+        ok = await self.hub.hacher(dbm.verifier, mdp, sel, h)   # même coût si le pseudo n'existe pas
         if not trouve or not ok:
-            self.hub.echecs_ip.ajouter(self.ip)
             return erreur("BADLOGIN", "wrong nick or password")
+        self.hub.echecs_ip.retirer(self.ip)
+        if self.ferme:                             # coupée pendant le calcul : ne pas évincer l'autre
+            return []
         compte = trouve[0]
         ancienne = self.hub.session_de(compte.id)
         if ancienne and ancienne is not self:
@@ -348,14 +420,14 @@ class Session:
         return f"T|{t['id']}|{t['replies']}|{t['nick']}|{dbm.date(t['last_post'])}|{t['title']}"
 
     async def c_topics(self, args):
-        fid, page = int(args[0]), max(1, int(args[1]) if len(args) > 1 else 1)
+        fid, page = entier(args[0]), max(1, entier(args[1]) if len(args) > 1 else 1)
         if not self.hub.base.forum_existe(fid):
             return erreur("NOTFOUND", "no such forum")
         rows, n = self.hub.base.sujets(fid, page, PAR_PAGE_SUJETS)
         return [self.ligne_sujet(t) for t in rows] + [f"END|{page}|{n}"]
 
     async def c_read(self, args):
-        tid, page = int(args[0]), int(args[1]) if len(args) > 1 else 1
+        tid, page = entier(args[0]), entier(args[1]) if len(args) > 1 else 1
         t = self.hub.base.sujet(tid)
         if not t:
             return erreur("NOTFOUND", "no such topic")
@@ -375,16 +447,22 @@ class Session:
         return t
 
     async def c_post(self, args):
-        fid, titre = int(args[0]), self.titre(args[1])
+        try:
+            fid, titre = entier(args[0]), self.titre(args[1])
+        except (ValueError, IndexError):
+            return self.attendre_texte(refus=erreur("PARAM", "bad parameters"))
         if not self.hub.base.forum_existe(fid):
-            return erreur("NOTFOUND", "no such forum")
+            return self.attendre_texte(refus=erreur("NOTFOUND", "no such forum"))
         uid = self.compte.id
         return self.attendre_texte(lambda corps: [f"OK|{self.hub.base.nouveau_sujet(fid, uid, titre, corps)}"])
 
     async def c_reply(self, args):
-        tid = int(args[0])
+        try:
+            tid = entier(args[0])
+        except (ValueError, IndexError):
+            return self.attendre_texte(refus=erreur("PARAM", "bad parameters"))
         if not self.hub.base.sujet(tid):
-            return erreur("NOTFOUND", "no such topic")
+            return self.attendre_texte(refus=erreur("NOTFOUND", "no such topic"))
         uid = self.compte.id
         return self.attendre_texte(lambda corps: [f"OK|{self.hub.base.repondre(tid, uid, corps)}"])
 
@@ -394,20 +472,23 @@ class Session:
         return f"M|{m['id']}|{m['read']}|{m['nick']}|{dbm.date(m['created'])}|{m['subject']}"
 
     async def c_mail(self, args):
-        page = max(1, int(args[0]) if args else 1)
+        page = max(1, entier(args[0]) if args else 1)
         rows, n = self.hub.base.courriers(self.compte.id, page, PAR_PAGE_COURRIER)
         return [self.ligne_courrier(m) for m in rows] + [f"END|{page}|{n}"]
 
     async def c_mread(self, args):
-        m = self.hub.base.courrier(self.compte.id, int(args[0]))
+        m = self.hub.base.courrier(self.compte.id, entier(args[0]))
         if not m:
             return erreur("NOTFOUND", "no such mail")
         return [self.ligne_courrier(m)] + [f"B|{l}" for l in m["body"].split("\n")] + ["END"]
 
     async def c_send(self, args):
-        dest, objet = self.hub.base.compte(args[0]), self.titre(args[1])
+        try:
+            dest, objet = self.hub.base.compte(args[0]), self.titre(args[1])
+        except (ValueError, IndexError):
+            return self.attendre_texte(refus=erreur("PARAM", "bad parameters"))
         if not dest:
-            return erreur("NOTFOUND", "no such user")
+            return self.attendre_texte(refus=erreur("NOTFOUND", "no such user"))
         de = self.compte
 
         def fin(corps):
@@ -419,7 +500,7 @@ class Session:
         return self.attendre_texte(fin)
 
     async def c_mdel(self, args):
-        if not self.hub.base.effacer_courrier(self.compte.id, int(args[0])):
+        if not self.hub.base.effacer_courrier(self.compte.id, entier(args[0])):
             return erreur("NOTFOUND", "no such mail")
         return ["OK"]
 
@@ -469,7 +550,7 @@ class Session:
         return liste
 
     async def c_files(self, args):
-        page = max(1, int(args[0]) if args else 1)
+        page = max(1, entier(args[0]) if args else 1)
         liste = self.fichiers()
         debut = (page - 1) * PAR_PAGE_FICHIERS
         lignes = [f"D|{i + 1}|{taille}|{nom}|{desc}"
@@ -477,7 +558,7 @@ class Session:
         return lignes + [f"END|{page}|{dbm.pages(len(liste), PAR_PAGE_FICHIERS)}"]
 
     async def c_get(self, args):
-        i = int(args[0]) - 1
+        i = entier(args[0]) - 1
         liste = self.fichiers()
         if not 0 <= i < len(liste):
             return erreur("NOTFOUND", "no such file")
