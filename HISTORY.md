@@ -102,6 +102,12 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - **Premier usage réel** : l'utilisateur s'est connecté au serveur en ligne depuis son C64U, a choisi la connexion
   automatique (`/SD/BBS/bbs.cfg`) et a téléchargé le jukebox (`/SD/BBS/jukebox-sid.prg`, 8 776 octets). Anciens
   fichiers de test du 28/11 (`bbs.prg` de 13 Ko, `hello.txt`) effacés de `/SD/BBS` à sa demande.
+- **`deploy/fichier.sh`** (`b4ef604`), demandé par l'utilisateur pour proposer ses propres fichiers : ajout ou
+  remplacement (`FICHIER "description" [nom]`), `--retirer`, `--liste`. Refuse avant l'envoi un nom hors de l'alphabet du
+  BBS, plus de 64 Ko ou un `|` dans la description ; envoi sous un nom provisoire puis renommage, relu par sha256 ;
+  `index.txt` réécrit sans doublon ; liste affichée par le code même du serveur (`Session.fichiers`). Essayé sur le
+  serveur en ligne avec un fichier jetable (refus, apostrophe dans la description, remplacement, retrait), liste revenue
+  au seul jukebox. Rappel donné : R ne lance que les programmes d'un seul fichier de 28 Ko au plus.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
