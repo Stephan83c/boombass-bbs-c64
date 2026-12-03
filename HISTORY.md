@@ -129,5 +129,7 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
 - Libellé du chat « F1 room » → « F1 next room » (proposé, à la prochaine version du client).
+- Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
+  qu'on reste sur l'écran (client seul, `WHO` existe déjà). Demandé pour plus tard (2026-12-03).
 - Prochaine release : contiendra `LICENSE` ; à faire aussi pour tout changement du client (la v1.0 ne change pas pour
   le passage à 6 caractères, le message vient du serveur).
