@@ -117,6 +117,9 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - Question « ça marche en telnet ? » : non, le serveur ne parle que le protocole du client maison. Accès telnet
   (B3 : port à part, menus dessinés par le serveur en PETSCII/ASCII, mêmes comptes) présenté ; **l'utilisateur ne le
   veut pas pour l'instant** (« c'est très bien comme ça »).
+- **1541 Ultimate-II+** (signalé par l'utilisateur) : pas de `/SD` ni de `/USB1`, la clé est `/USB0`. Le client
+  essaie maintenant `/SD`, `/USB0` puis `/USB1` (`dos_folder`) pour les téléchargements, **R** et `bbs.cfg`. Compilé,
+  pas encore essayé sur un Ultimate-II+. Version laissée à 1.0 à la demande de l'utilisateur.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,

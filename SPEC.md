@@ -89,7 +89,7 @@ Détail complet : `docs/protocole.md` (version 1, 2026-11-28). Résumé de la co
    notification, étoile non lu, lecture, réponse « Re: », effacement, compteur du menu). F7 ne déconnecte plus
    au menu (seul Q). Limite connue : pas de déplacement du curseur dans l'éditeur (correction = DEL).
 4. ~~Fichiers vers la SD~~ **fait le 2026-11-28** (`c64/src/files.asm`, client 13,4 Ko). Menu D = Downloads ; écriture
-   au fil de l'eau (64 octets par WRITE_DATA, cible DOS `$01`) dans `/SD/BBS` (sinon `/USB1/BBS`), dossier créé par
+   au fil de l'eau (64 octets par WRITE_DATA, cible DOS `$01`) dans `/SD/BBS` (sinon `/USB0/BBS` sur un 1541 Ultimate-II+, puis `/USB1/BBS`), dossier créé par
    CREATE_DIR `$16` (vérifié), fichier écrasé s'il existe (attribut `$0A`), taille et somme vérifiées. Vérifié sur le
    C64U : 34 o et 13 365 o identiques relus par FTP, ~7,7 s pour 13 Ko (~1,7 Ko/s), écrasement, fichier > 64 Ko
    masqué par le serveur. P5 réglé : dossier fixe `BBS` à la racine de la SD.

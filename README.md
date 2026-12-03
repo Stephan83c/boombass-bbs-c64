@@ -14,7 +14,7 @@ network interface (UCI/TCP); no modem emulation, no terminal program.
 - **Forums**: 5 boards, topics and replies, pages of 9 topics / 5 messages.
 - **Private mail**: unread counter on the menu, a notification when new mail arrives.
 - **Live chat**: 3 rooms (`lobby`, `c64`, `sid`) with the last 10 lines, one colour per nick.
-- **Downloads** to the SD card (`/SD/BBS`, or `/USB1/BBS`), checksum verified; **R** starts the downloaded program
+- **Downloads** to the SD card (`/SD/BBS`, or `/USB0/BBS` or `/USB1/BBS`), checksum verified; **R** starts the downloaded program
   right away (it is loaded from the SD card, the BBS logs off cleanly and steps out of the way).
 - **Who's online**, automatic reconnection (3, 10 then 20 s), optional automatic login.
 - Rainbow theme in the style of the SID Jukebox: giant animated title, rainbow rules.

@@ -1,5 +1,5 @@
 // Fichiers : liste (FILES), téléchargement (GET) écrit au fil de l'eau sur la carte SD (ou la clé USB) par la
-// Command Interface DOS (cible $01, BaseC64/ultimate.md). Dossier : /SD/BBS (créé au besoin), sinon /USB1/BBS.
+// Command Interface DOS (cible $01, BaseC64/ultimate.md). Dossier : /SD/BBS (créé au besoin), sinon /USB0/BBS, puis /USB1/BBS.
 
         .const DOS_CD = $11
         .const DOS_MKDIR = $16
@@ -52,23 +52,29 @@ dp_off: .byte 0
         jsr     dos_path
         }
 
-// Dossier de téléchargement : /SD/BBS ou /USB1/BBS (créé s'il manque si dl_mk = 1). C = 1 si prêt ; dl_root = racine choisie.
+// Dossier de téléchargement : /SD/BBS, /USB0/BBS (1541 Ultimate-II+) ou /USB1/BBS (créé s'il manque si dl_mk = 1).
+// C = 1 si prêt ; dl_root = racine choisie.
 dos_folder: {
-        :dos_cd(d_sd)
-        bcc     usb
-        lda     #<d_sd
+        lda     #0
+        sta     dr_i
+r:      ldx     dr_i
+        lda     dr_lo,x
         sta     dl_root
-        lda     #>d_sd
+        sta     p0
+        lda     dr_hi,x
         sta     dl_root + 1
-        jmp     sub
-usb:    lda     uci_bloquee
+        sta     p0 + 1
+        lda     #DOS_CD
+        ldy     #2
+        jsr     dos_path
+        bcs     sub
+        lda     uci_bloquee
         bne     ko
-        :dos_cd(d_usb)
-        bcc     ko
-        lda     #<d_usb
-        sta     dl_root
-        lda     #>d_usb
-        sta     dl_root + 1
+        inc     dr_i
+        lda     dr_i
+        cmp     #3
+        bne     r
+        beq     ko
 sub:    :dos_cd(d_bbs)
         bcs     ok
         lda     uci_bloquee
@@ -91,8 +97,13 @@ ko:     clc
 }
 d_sd:   .text   "/SD"
         .byte   0
+d_usb0: .text   "/USB0"
+        .byte   0
 d_usb:  .text   "/USB1"
         .byte   0
+dr_lo:  .byte   <d_sd, <d_usb0, <d_usb
+dr_hi:  .byte   >d_sd, >d_usb0, >d_usb
+dr_i:   .byte   0
 d_bbs:  .text   "BBS"
         .byte   0
 

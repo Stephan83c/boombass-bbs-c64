@@ -14,7 +14,7 @@ réseau de l'Ultimate (UCI/TCP) : ni émulation de modem, ni programme de termin
 - **Forums** : 5 forums, sujets et réponses, pages de 9 sujets / 5 messages.
 - **Courrier privé** : compteur de non-lus au menu, notification à l'arrivée d'un courrier.
 - **Chat en direct** : 3 salles (`lobby`, `c64`, `sid`) avec les 10 dernières lignes, une couleur par pseudo.
-- **Téléchargements** vers la carte SD (`/SD/BBS`, sinon `/USB1/BBS`), somme de contrôle vérifiée ; **R** lance
+- **Téléchargements** vers la carte SD (`/SD/BBS`, sinon `/USB0/BBS` ou `/USB1/BBS`), somme de contrôle vérifiée ; **R** lance
   aussitôt le programme téléchargé (lu sur la SD, le BBS se déconnecte proprement et s'efface).
 - **Qui est en ligne**, reconnexion automatique (3, 10 puis 20 s), connexion automatique au compte en option.
 - Thème arc-en-ciel dans le style du SID Jukebox : titre géant animé, filets arc-en-ciel.
