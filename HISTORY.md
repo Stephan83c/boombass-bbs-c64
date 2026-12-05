@@ -134,6 +134,13 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   l'interface, forums, courrier, chat, téléchargements avec R, connexion en 3 étapes, Ultimate-II+ pas encore essayé,
   mot de passe en clair, lien vers la release et le dépôt. Capture de l'accueil en `[img]` (raw GitHub). Seulement le
   BBS, sans la belote, à la demande de l'utilisateur ; c'est lui qui poste.
+- 2026-12-05 : **R** sur la belote (46 528 octets) disait « Not on the SD card (download it first) or too big » : R
+  ne lance que 28 Ko (`RUN_BUF` $5000-$C000), et ce message unique était lu comme « introuvable ». `load_file` rend
+  maintenant `rl_err` : « Not found: download it first. », « Too big to run here (28 KB max). » ou « Can't run this
+  file (not a program). ». La ligne de note fait 38 caractères : l'ancien message était coupé, deux autres aussi
+  (raccourcis). Lancement direct des gros programmes (chargeur qui lit la carte par blocs) proposé, non retenu pour
+  l'instant. Essayé sur le C64U par l'utilisateur ; `bbs.prg` de la release v1.0 remplacé (16 134 octets, relu
+  identique ; version laissée à 1.0, le tag ne bouge pas).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
