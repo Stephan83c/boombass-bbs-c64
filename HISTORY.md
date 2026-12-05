@@ -130,6 +130,10 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - 2026-12-05 : outil d'édition des forums pour le sysop, `deploy/forum.py` (lister, lire, poster, répondre, modifier
   dans l'éditeur, renommer, déplacer, effacer), par SSH comme `fichier.sh` ; texte passé par `bbs.texte` du VPS. Essayé
   sur une base locale, puis en lecture sur le VPS.
+- 2026-12-05 : annonce du BBS pour le forum de Lemon64 rédigée (anglais, BBCode) : client 6502 qui dessine lui-même
+  l'interface, forums, courrier, chat, téléchargements avec R, connexion en 3 étapes, Ultimate-II+ pas encore essayé,
+  mot de passe en clair, lien vers la release et le dépôt. Capture de l'accueil en `[img]` (raw GitHub). Seulement le
+  BBS, sans la belote, à la demande de l'utilisateur ; c'est lui qui poste.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
