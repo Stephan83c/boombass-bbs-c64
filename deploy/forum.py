@@ -12,7 +12,8 @@
     deploy/forum.py supprimer-message MESSAGE       efface un message (le premier d'un sujet : voir supprimer-sujet)
     deploy/forum.py supprimer-sujet SUJET           efface un sujet et tous ses messages
 
-FORUM : numéro ou nom (« Commodore 64 »). Sans FICHIER, le texte s'écrit dans l'éditeur ($VISUAL, $EDITOR ou nano) ;
+FORUM : numéro ou nom (« Commodore 64 »). Sans FICHIER, le texte s'écrit dans Kate (fermer l'onglet pour envoyer ;
+autre éditeur : BBS_EDITEUR=nano, sans Kate : $VISUAL, $EDITOR ou nano) ;
 pour modifier, l'éditeur s'ouvre sur le texte actuel ; « - » lit l'entrée standard. Les lignes de commentaire « # »
 sont ignorées dans l'éditeur. Options : --auteur PSEUDO (Stephan par défaut), --oui (pas de confirmation).
 
@@ -224,7 +225,9 @@ def appeler(opts, cmd: str, *args) -> dict:
 
 
 def editer(initial: str, entete: str) -> str:
-    ed = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "nano"
+    import shutil       # Kate par défaut (-b : attendre la fermeture de l'onglet) ; BBS_EDITEUR pour en changer
+    ed = os.environ.get("BBS_EDITEUR") or ("kate -b" if shutil.which("kate") else None) \
+        or os.environ.get("VISUAL") or os.environ.get("EDITOR") or "nano"
     with tempfile.NamedTemporaryFile("w+", suffix=".txt", delete=False, encoding="utf-8") as f:
         f.write("\n".join("# " + l for l in entete.split("\n")) + "\n" + initial + ("\n" if initial else ""))
         chemin = f.name
