@@ -125,6 +125,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 
 - 2026-12-05 : `belotelan.prg` des téléchargements remplacé par BELOTE LAN C64 v2.1 (46 528 octets, relu identique ;
   description « Belote-GameCard online v2.1 »), par `deploy/fichier.sh`.
+- 2026-12-05 : premier sujet du BBS, annonce de BELOTE LAN C64 v2.1 dans le forum Commodore 64, au nom de
+  Stephan, écrit dans la base par `Base.nouveau_sujet` (même nettoyage et coupure à 38 colonnes que le serveur).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
