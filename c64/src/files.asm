@@ -462,7 +462,7 @@ prog:   :ink(YELLOW)                // progression
         jmp     l
 end:    lda     dl_err
         beq     !+
-        :note("Write error on the card: file incomplete.")
+        :note("Card write error: file incomplete.")
         jmp     fail
 !:      ldx     #1                  // END|taille|somme
         jsr     field
@@ -512,8 +512,11 @@ wait:   jsr     sel_row             // reste sur la liste (message visible jusqu
         .const RUN_END = $C000              // 28 Ko au plus ($C000 = écran et caractères du BBS)
         .const CASS = $033C
 
-// lit le fichier p0 en RUN_BUF. C = 1 : rl_addr = adresse de chargement, rl_len = longueur (sans l'en-tête de 2 octets)
+// lit le fichier p0 en RUN_BUF. C = 1 : rl_addr = adresse de chargement, rl_len = longueur (sans l'en-tête de 2 octets).
+// C = 0 : rl_err = 0 fichier absent, 1 trop grand, 2 pas un programme lançable (ou uci_bloquee)
 load_file: {
+        lda     #0
+        sta     rl_err
         lda     p0                  // dos_folder se sert de p0 pour les chemins : nom du fichier gardé
         sta     rl_name
         lda     p0 + 1
@@ -534,7 +537,9 @@ load_file: {
         jsr     dos_path
         bcs     !+
         rts
-!:      lda     #<RUN_BUF
+!:      lda     #2                  // fichier ouvert : un refus ne vient plus de son absence
+        sta     rl_err
+        lda     #<RUN_BUF
         sta     dp
         lda     #>RUN_BUF
         sta     dp + 1
@@ -581,7 +586,7 @@ eob:    lda     rep_n
         beq     blk
         jsr     dos_close           // fichier fermé : les refus suivants vont à bad (sans refermer)
         lda     rl_big
-        bne     bad
+        bne     big
         lda     dp                  // longueur = dp - RUN_BUF
         sec
         sbc     #<RUN_BUF
@@ -615,6 +620,10 @@ ok:     sec
 ko:     jsr     dos_close
 bad:    clc
         rts
+big:    lda     #1
+        sta     rl_err
+        clc
+        rts
 }
 rl_addr: .word 0
 rl_name: .word 0
@@ -622,6 +631,7 @@ rl_len: .word 0
 rl_end: .word 0
 rl_hdr: .byte 0
 rl_big: .byte 0
+rl_err: .byte 0
 
 // R dans la liste des fichiers : lancer le fichier choisi
 run_file: {
@@ -645,15 +655,25 @@ run_file: {
 !:      :note("Loading from the SD card...")
         jsr     sel_name
         jsr     load_file
-        bcs     go
-        lda     uci_bloquee
+        bcc     !+
+        jmp     go
+!:      lda     uci_bloquee
         beq     !+
         jmp     frozen
-!:      :note("Not on the SD card (download it first) or too big.")
+!:      lda     rl_err
+        bne     !+
+        :note("Not found: download it first.")
+        jmp     stay
+!:      cmp     #1
+        bne     !+
+        :note("Too big to run here (28 KB max).")
+        jmp     stay
+!:      :note("Can't run this file (not a program).")
+stay:
         jsr     sel_row
         jsr     invert_row
         jmp     files.keys
-go:     :note("Logging off and starting the program...")
+go:     :note("Logging off, starting the program...")
         jsr     net_quit
         ldx     #0                  // chargeur dans le tampon cassette (plus de 128 octets : pas de dex/bpl)
 !:      lda     cass_img,x
