@@ -73,6 +73,9 @@ python3 -m bbs --port 6480 --db bbs.db --dir data
 - `data/files/index.txt` : les fichiers proposés, une ligne `nom|description` par fichier (noms : minuscules,
   chiffres, `.` et `-`, 16 caractères au plus ; fichiers de 64 Ko au plus, à côté d'`index.txt`). Relu à chaque demande.
   `deploy/fichier.sh FICHIER "description" [nom]` en ajoute un sur un serveur joint par SSH (contrôles, envoi, index).
+- Forums (sysop) : `deploy/forum.py` liste, lit, poste, répond, modifie (dans l'éditeur), renomme, déplace et efface
+  sujets et messages sur un serveur joint par SSH, avec le nettoyage du serveur (alphabet du C64, 38 colonnes) ;
+  `deploy/forum.py --help`.
 - `data/banned_ips.txt`, `data/banned_words.txt` : une entrée par ligne (les mots bannis sont remplacés par des `*`).
 - Limites anti-abus (connexions par IP, commandes par minute, comptes par IP et par jour, échecs de connexion,
   messages par heure, clients qui ne lisent plus) : `Reglages` dans `server/bbs/server.py`, détaillées dans le

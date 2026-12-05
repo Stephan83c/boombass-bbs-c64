@@ -12,4 +12,7 @@ Règles communes et pièges de l'Ultimate : `~/Projet_C64/BaseC64/` (lire `ultim
   `files/index.txt`), jamais écrasées. Journal : `ssh bbs-vps journalctl --user -u bbs -f`.
 - Fichiers à télécharger : `deploy/fichier.sh FICHIER "description" [nom]` (vérifie nom et taille, envoi relu, index sans
   doublon, puis liste vue par le code du serveur) ; `--liste`, `--retirer nom`.
+- Forums : `deploy/forum.py` (forums, sujets, lire, poster, repondre, modifier, titre, deplacer, supprimer-message,
+  supprimer-sujet ; auteur Stephan par défaut, `--auteur`). Envoie son propre code par SSH et utilise `bbs.texte` du
+  VPS. Essai local : `--base x.db --app server`. Les numéros de messages effacés peuvent resservir (pas d'AUTOINCREMENT).
 - Git : commits avec l'adresse noreply GitHub (config locale du dépôt), jamais l'adresse Gmail.

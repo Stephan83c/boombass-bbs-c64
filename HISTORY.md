@@ -127,6 +127,9 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   description « Belote-GameCard online v2.1 »), par `deploy/fichier.sh`.
 - 2026-12-05 : premier sujet du BBS, annonce de BELOTE LAN C64 v2.1 dans le forum Commodore 64, au nom de
   Stephan, écrit dans la base par `Base.nouveau_sujet` (même nettoyage et coupure à 38 colonnes que le serveur).
+- 2026-12-05 : outil d'édition des forums pour le sysop, `deploy/forum.py` (lister, lire, poster, répondre, modifier
+  dans l'éditeur, renommer, déplacer, effacer), par SSH comme `fichier.sh` ; texte passé par `bbs.texte` du VPS. Essayé
+  sur une base locale, puis en lecture sur le VPS.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
