@@ -197,6 +197,11 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   Essayé sur une copie de la base.
 - 2026-12-07 : courrier 3 à diskonnect (« Re: updated version » : le client est dans les téléchargements), premier
   envoi par `deploy/forum.py envoyer` ; réponse dans le sujet 6 « test » à arnuph1s et diskonnect (message 13).
+- 2026-12-07 : **release v1.3** (tag `v1.3`) : Who's online redemande la liste toutes les 8 s (`WHO_SEC`) tant
+  qu'aucune touche n'est tapée (`idle_key_timed`) ; chaque ligne est effacée juste avant d'être réécrite, puis le reste
+  sous la liste (pas de clignotement). Essayée sur le C64U contre un serveur local : un second compte connecté depuis
+  le PC apparaît puis disparaît sans toucher au C64, 75 s sur l'écran sans coupure, touche = retour au menu, UCI au
+  repos (`00 c9`) après Quit. `version.txt` du VPS à 1.3, `bbs.prg` des téléchargements remplacé.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
@@ -207,6 +212,5 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   téléchargements (`deploy/fichier.sh bbs.prg "BBS client vX.Y (boombass)" bbs.prg`, ajouté en v1.2 le 2026-12-07 à la
   demande de diskonnect).
 - Coupures des membres : lire les causes dans le journal (`journalctl --user -u bbs | grep deconnexion`).
-- Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
-  qu'on reste sur l'écran (client seul, `WHO` existe déjà). Demandé pour plus tard (2026-12-03).
-- Prochaine release : à faire pour tout changement du client (v1.1 publiée le 2026-12-07).
+- ~~Who's online en temps réel~~ (fait en v1.3, 2026-12-07).
+- Prochaine release : à faire pour tout changement du client (v1.3 publiée le 2026-12-07).

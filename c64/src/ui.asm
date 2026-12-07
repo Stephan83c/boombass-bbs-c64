@@ -3,6 +3,7 @@
         .const NOTE_MENU = 24
         .const NOTE_CHAT = 22
         .const VTEXT = "v" + VERSION
+        .const WHO_SEC = 8                        // Who's online : liste redemandée toutes les 8 s
 
 // ---------------------------------------------------------------- outils d'écran
 
@@ -257,6 +258,25 @@ l:      jsr     anim
         beq     l
         lda     #0
 got:    rts
+}
+
+// comme idle_key, mais C = 1 (sans touche) après WHO_SEC secondes ; sinon C = 0 et A = touche, ou 0 si perdue
+idle_key_timed: {
+        :tstart(t_ikt)
+l:      jsr     anim
+        jsr     GETIN
+        cmp     #0
+        bne     got
+        jsr     poll
+        jsr     keepalive
+        lda     dead
+        bne     ko
+        :tover(t_ikt, WHO_SEC * T_SEC)
+        bcc     l
+        rts
+ko:     lda     #0
+got:    clc
+        rts
 }
 
 // lettre de touche ramenée en majuscule ASCII (les touches de fonction et RETURN ne changent pas)
@@ -985,17 +1005,22 @@ nod:    cmp     #'Q'
 // ---------------------------------------------------------------- qui est en ligne
 
 who: {
-        jsr     sync
+        jsr     header
+        :ink(WHITE)
+        :at(1, 3)
+        :print("Who's online")
+        :ink(GRAY3)
+        :at(1, 23)
+        :print("Press any key.")
+// liste redemandée toutes les WHO_SEC s tant qu'aucune touche n'est tapée ; chaque ligne est effacée juste
+// avant d'être réécrite (pas de clignotement), puis les lignes restantes sous la liste
+again:  jsr     sync
         bcs     lj9
         jmp     lost
 lj9:
         jsr     tx_reset
         :tx("WHO")
         jsr     send_tx
-        jsr     header
-        :ink(WHITE)
-        :at(1, 3)
-        :print("Who's online")
         lda     #5
         sta     who_row
 l:      jsr     wait_reply
@@ -1008,7 +1033,8 @@ lj10:
         lda     who_row
         cmp     #22
         bcs     l                   // écran plein : on ignore la suite
-        sta     cy
+        tax
+        jsr     clrrows
         lda     #3
         sta     cx
         ldx     #1
@@ -1024,10 +1050,13 @@ lj10:
         jsr     print_field
         inc     who_row
         jmp     l
-end:    :ink(GRAY3)
-        :at(1, 23)
-        :print("Press any key.")
-        jsr     idle_key
+end:    lda     who_row
+        cmp     #22
+        bcs     wait
+        ldx     #21
+        jsr     clrrows
+wait:   jsr     idle_key_timed
+        bcs     again               // délai écoulé : nouvelle liste
         cmp     #0
         bne     lj11
         jmp     lost
@@ -1354,6 +1383,7 @@ pb_any:  .byte 0
 pb_div:  .byte 0
 wq_lim:  .byte 0
 t_wq:    .word 0
+t_ikt:   .word 0
 nick:    .fill 13, 0
 pass:    .fill 17, 0
 errbuf:  .fill 40, 0
