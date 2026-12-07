@@ -214,4 +214,6 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   demande de diskonnect).
 - Coupures des membres : lire les causes dans le journal (`journalctl --user -u bbs | grep deconnexion`).
 - ~~Who's online en temps réel~~ (fait en v1.3, 2026-12-07).
+- Prochaine version du client : indiquer que les heures sont en UTC (forums, sujets, courriers), choix confirmé par
+  l'utilisateur le 2026-12-07 (membres de plusieurs fuseaux). Par exemple « UTC » à côté des dates ou dans un en-tête.
 - Prochaine release : à faire pour tout changement du client (v1.3 publiée le 2026-12-07).
