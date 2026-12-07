@@ -148,8 +148,10 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   la recouvre). Vu sur le C64U. **Déconnexion** : pas l'inactivité du serveur. Éditeur de réponse ouvert 7 min 17 s
   sans rien toucher sur le BBS en ligne : connexion gardée par le PING (une seule déconnexion au journal, le Log off).
   Au journal, sa séance de 02:23 coupée à 02:30, reconnexion automatique 2 s plus tard, sujet posté à 02:35. Cause
-  inconnue (son réseau ?) ; le journal du serveur ne dit pas pourquoi une connexion se ferme. Client non publié (la
-  release v1.0 n'est pas remplacée).
+  inconnue (son réseau ?) ; le journal du serveur ne dit pas pourquoi une connexion se ferme.
+- 2026-12-07 : **release v1.1** (tag `v1.1`) : client passé en 1.1 (`VERSION` du Makefile), essayé sur le C64U (connexion,
+  en-tête « v1.1 »). Contient `/USB0`, les messages de R et l'aide « RETURN next » (les deux premiers étaient déjà
+  dans le `bbs.prg` remplacé de la v1.0), et `LICENSE` dans les sources. Le serveur ne regarde pas la version.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
@@ -157,10 +159,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
 - Libellé du chat « F1 room » → « F1 next room » (proposé, à la prochaine version du client).
-- Aide « RETURN next » des champs sur une ligne : faite (2026-12-07), à publier avec le prochain client.
 - Journal du serveur : noter la cause d'une déconnexion (inactivité, fermeture par le client, erreur réseau) pour
   comprendre les coupures signalées (proposé le 2026-12-07).
 - Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
   qu'on reste sur l'écran (client seul, `WHO` existe déjà). Demandé pour plus tard (2026-12-03).
-- Prochaine release : contiendra `LICENSE` ; à faire aussi pour tout changement du client (la v1.0 ne change pas pour
-  le passage à 6 caractères, le message vient du serveur).
+- Prochaine release : à faire pour tout changement du client (v1.1 publiée le 2026-12-07).

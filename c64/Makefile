@@ -5,7 +5,7 @@
 KICKASS  ?= $(HOME)/KickAssembler/KickAss.jar
 SERVER   ?= boombass.net
 PORT     ?= 6480
-VERSION  ?= 1.0
+VERSION  ?= 1.1
 ULTIMATE ?= 192.168.1.27
 PRG      := build/bbs.prg
 KICK      = java -jar $(KICKASS)
