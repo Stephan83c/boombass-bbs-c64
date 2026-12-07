@@ -377,3 +377,24 @@ async def test_journal_deconnexion(bbs, caplog):
     c.envoyer("QUIT")
     assert "v? (QUIT ;" in await ligne_de("alice")
     assert "motdepasse1" not in caplog.text
+
+
+async def test_journal_login_et_messages(bbs, caplog):
+    import logging
+    caplog.set_level(logging.INFO, logger="bbs")
+    a = await bbs()
+    await a.cmd("HELLO|BBSC64|1.2")
+    await a.cmd("REGISTER|carol|motdepasse2")
+    a2 = await bbs()
+    await a2.cmd("HELLO|BBSC64|1.1")
+    await a2.cmd("LOGIN|carol|motdepasse2")
+    fid = int((await a2.cmd("FORUMS"))[0].split("|")[1])
+    tid = int((await a2.texte(f"POST|{fid}|Titre secret", ["corps secret"]))[0].split("|")[1])
+    pid = int((await a2.texte(f"REPLY|{tid}", ["reponse secrete"]))[0].split("|")[1])
+    msgs = [r.getMessage() for r in caplog.records]
+    assert "nouveau compte carol (127.0.0.1) v1.2" in msgs
+    assert "login 127.0.0.1 carol v1.1" in msgs
+    assert f"sujet {tid} par carol (forum {fid})" in msgs
+    assert f"reponse {pid} par carol (sujet {tid})" in msgs
+    for secret in ("motdepasse2", "secret", "secrete"):
+        assert secret not in caplog.text

@@ -262,11 +262,14 @@ class Session:
         if self.cause is None:
             self.cause = cause
 
+    def version_journal(self) -> str:
+        """Version annoncée, nettoyée pour le journal (lettres, chiffres, « . » et « - »)."""
+        return "v" + ("".join(c for c in self.version if c.isalnum() or c in ".-")[:16] or "?")
+
     def bilan(self) -> str:
         """Pour la ligne « deconnexion » du journal."""
         now = time.monotonic()
-        version = "".join(c for c in self.version if c.isalnum() or c in ".-")[:16] or "?"
-        return (f"v{version} ({self.cause or '?'} ; derniere commande {self.derniere_cmd} il y a "
+        return (f"{self.version_journal()} ({self.cause or '?'} ; derniere commande {self.derniere_cmd} il y a "
                 f"{now - self.recu:.0f} s ; {now - self.debut:.0f} s en tout)")
 
     # --- envoi -------------------------------------------------------------
@@ -433,7 +436,7 @@ class Session:
             self.hub.comptes_ip.retirer(self.ip)
             return erreur("TAKEN", "nick already taken")
         self.compte = compte
-        log.info("nouveau compte %s (%s)", nick, self.ip)
+        log.info("nouveau compte %s (%s) %s", nick, self.ip, self.version_journal())
         return [f"OK|{compte.nick}"] + self.hub.avis_version(self.version)
 
     async def c_login(self, args):
@@ -459,6 +462,7 @@ class Session:
             ancienne.fermer(rst=True, cause="connecte ailleurs")
         self.compte = compte
         self.hub.base.noter_connexion(compte.id)
+        log.info("login %s %s %s", self.ip, compte.nick, self.version_journal())
         return [f"OK|{compte.nick}|{self.hub.base.non_lus(compte.id)}"] + self.hub.avis_version(self.version)
 
     # --- forums ------------------------------------------------------------
@@ -505,8 +509,13 @@ class Session:
             return self.attendre_texte(refus=erreur("PARAM", "bad parameters"))
         if not self.hub.base.forum_existe(fid):
             return self.attendre_texte(refus=erreur("NOTFOUND", "no such forum"))
-        uid = self.compte.id
-        return self.attendre_texte(lambda corps: [f"OK|{self.hub.base.nouveau_sujet(fid, uid, titre, corps)}"])
+        uid, nick = self.compte.id, self.compte.nick
+
+        def enregistrer(corps):
+            tid = self.hub.base.nouveau_sujet(fid, uid, titre, corps)
+            log.info("sujet %d par %s (forum %d)", tid, nick, fid)
+            return [f"OK|{tid}"]
+        return self.attendre_texte(enregistrer)
 
     async def c_reply(self, args):
         try:
@@ -515,8 +524,13 @@ class Session:
             return self.attendre_texte(refus=erreur("PARAM", "bad parameters"))
         if not self.hub.base.sujet(tid):
             return self.attendre_texte(refus=erreur("NOTFOUND", "no such topic"))
-        uid = self.compte.id
-        return self.attendre_texte(lambda corps: [f"OK|{self.hub.base.repondre(tid, uid, corps)}"])
+        uid, nick = self.compte.id, self.compte.nick
+
+        def enregistrer(corps):
+            pid = self.hub.base.repondre(tid, uid, corps)
+            log.info("reponse %d par %s (sujet %d)", pid, nick, tid)
+            return [f"OK|{pid}"]
+        return self.attendre_texte(enregistrer)
 
     # --- courrier ----------------------------------------------------------
     @staticmethod
