@@ -181,6 +181,10 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   commande en 20 s, QUIT, connecte ailleurs, trop de connexions de cette IP, ne lit plus, ligne trop longue. Seul le nom
   de la commande est noté (LOGIN et REGISTER portent le mot de passe ; test qui le vérifie). Version nettoyée
   (lettres, chiffres, `.` et `-`). Vu en vrai : `Stephan v1.2 (QUIT ; ...)`.
+- 2026-12-07 : version en haut à droite de l'accueil et du menu (`draw_version`, aussi utilisée par l'en-tête des
+  écrans intérieurs) : ces deux écrans effaçaient l'en-tête pour le grand logo, la version n'y a jamais été (même en
+  v1.0). Vu sur le C64U (captures de l'accueil et du menu). `bbs.prg` de la release v1.2 remplacé (16 324 octets, relu
+  identique ; le tag ne bouge pas, ses sources n'ont donc pas ce changement).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,

@@ -29,15 +29,20 @@ l:      lda     hd_text,x
         jsr     putc
         inx
         bne     l
-e:      :at(40 - VTEXT.size() - 1, 0)
-        :ink(GRAY1)
-        :print(VTEXT)
+e:      jsr     draw_version
         lda     #1
         jsr     rainbow_line
         lda     #23                 // filet du bas (cadre des écrans intérieurs)
         jsr     rainbow_line
         lda     #NOTE_MENU
         sta     note_row
+        rts
+}
+// version en haut à droite (en-tête des écrans intérieurs, accueil et menu)
+draw_version: {
+        :at(40 - VTEXT.size() - 1, 0)
+        :ink(GRAY1)
+        :print(VTEXT)
         rts
 }
 hd_text: .text  "boombass.net"
@@ -186,6 +191,7 @@ title_screen: {
         jsr     clrscr
         lda     #0
         jsr     draw_logo
+        jsr     draw_version
         lda     #4
         jsr     rainbow_line
         :ink(LIGHTBLUE)
@@ -889,6 +895,7 @@ menu: {
         jsr     clrscr
         lda     #0
         jsr     draw_logo
+        jsr     draw_version
         lda     #4
         jsr     rainbow_line
         :ink(GRAY2)
