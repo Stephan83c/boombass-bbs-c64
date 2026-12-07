@@ -172,6 +172,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - 2026-12-07 : **release v1.2** (tag `v1.2`) : reprise après blocage UCI et libellé du chat « F1 next room  F7 back ».
   Essayée sur le C64U (en-tête « v1.2 », F1 de #lobby à #c64, F7 retour au menu). `version.txt` du VPS passé à 1.2 :
   les clients 1.0 et 1.1 voient « New client v1.2: see GitHub releases » après la connexion.
+- 2026-12-07 : réponse de Stephan au sujet « Zombie Apocolypse » de diskonnect (message 8, par `deploy/forum.py`) :
+  bravo, merci pour le premier sujet d'un membre, excuses pour la coupure, client v1.2 et aide du titre.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
