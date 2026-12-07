@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Édition des forums du BBS en ligne, pour le sysop (par SSH, comme deploy/fichier.sh).
+"""Édition des forums et courrier du BBS en ligne, pour le sysop (par SSH, comme deploy/fichier.sh).
 
     deploy/forum.py forums                          les forums (id, nombre de sujets)
     deploy/forum.py sujets [FORUM]                  les sujets (tous, ou ceux d'un forum)
@@ -11,6 +11,8 @@
     deploy/forum.py deplacer SUJET FORUM            change un sujet de forum
     deploy/forum.py supprimer-message MESSAGE       efface un message (le premier d'un sujet : voir supprimer-sujet)
     deploy/forum.py supprimer-sujet SUJET           efface un sujet et tous ses messages
+    deploy/forum.py envoyer PSEUDO "objet" [FICHIER] courrier privé à un membre
+    deploy/forum.py courriers [N]                   les N derniers courriers reçus (10), sans les marquer lus
 
 FORUM : numéro ou nom (« Commodore 64 »). Sans FICHIER, le texte s'écrit dans Kate (fermer l'onglet pour envoyer ;
 autre éditeur : BBS_EDITEUR=nano, sans Kate : $VISUAL, $EDITOR ou nano) ;
@@ -18,7 +20,7 @@ pour modifier, l'éditeur s'ouvre sur le texte actuel ; « - » lit l'entrée st
 sont ignorées dans l'éditeur. Options : --auteur PSEUDO (Stephan par défaut), --oui (pas de confirmation).
 
 Le texte passe par le code du serveur (bbs.texte : alphabet du C64, lignes coupées à 38 colonnes, 100 lignes,
-titre de 1 à 30 caractères) : il s'affiche comme un message écrit sur le C64. Le serveur relit la base à chaque
+titre ou objet de 1 à 30 caractères) : il s'affiche comme un message écrit sur le C64. Le serveur relit la base à chaque
 demande : pas de redémarrage. Essai sans le VPS : --base CHEMIN.db --app CHEMIN/server (base locale).
 """
 from __future__ import annotations
@@ -82,9 +84,12 @@ def distant(demande: dict) -> dict:
         return "\n".join(lignes)
 
     def auteur():
-        r = un("SELECT id, nick FROM users WHERE nick = ? COLLATE NOCASE", demande["auteur"])
+        return membre(demande["auteur"])
+
+    def membre(nick):
+        r = un("SELECT id, nick FROM users WHERE nick = ? COLLATE NOCASE", nick)
         if not r:
-            raise LookupError(f"compte inconnu : {demande['auteur']}")
+            raise LookupError(f"compte inconnu : {nick}")
         return r
 
     def sujet(tid):
@@ -204,6 +209,23 @@ def distant(demande: dict) -> dict:
                 return n
             n = transaction(faire)
             return {"lignes": [f"sujet {s['id']} « {s['title']} » effacé, avec {n} message(s)"]}
+        if cmd == "envoyer":
+            dest, t, c, u = membre(a[0]), titre(a[1]), corps(a[2]), auteur()
+            mid = transaction(lambda: cx.execute(
+                "INSERT INTO mail(to_id, from_id, subject, created, body) VALUES (?, ?, ?, ?, ?)",
+                (dest["id"], u["id"], t, int(time.time()), c)).lastrowid)
+            return {"lignes": [f"courrier {mid} envoyé à {dest['nick']} par {u['nick']} : « {t} »", ""]
+                    + c.split("\n")}
+        if cmd == "courriers":
+            u = auteur()
+            out = []
+            for m in q("SELECT m.id, m.read, m.created, m.subject, m.body, f.nick FROM mail m "
+                       "JOIN users f ON f.id = m.from_id WHERE m.to_id = ? ORDER BY m.id DESC LIMIT ?",
+                       u["id"], int(a[0]) if a else 10):
+                out += ([""] if out else []) + [f"--- courrier {m['id']} de {m['nick']}, {d(m['created'])}"
+                                                f"{'' if m['read'] else ' (non lu)'} : {m['subject']} " + "-" * 6]
+                out += m["body"].split("\n")
+            return {"lignes": out or [f"aucun courrier pour {u['nick']}"]}
         return erreur(f"commande inconnue : {cmd}")
     except (LookupError, ValueError) as e:
         return erreur(str(e))
@@ -253,7 +275,7 @@ AIDE_EDITEUR = ("Texte du message (lignes de « # » ignorées). Alphabet du C64
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Édition des forums du BBS en ligne (sysop).",
+    p = argparse.ArgumentParser(description="Édition des forums et courrier du BBS en ligne (sysop).",
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n")[1])
     p.add_argument("cmd")
     p.add_argument("args", nargs="*")
@@ -265,15 +287,18 @@ def main() -> None:
     a, cmd = o.args, o.cmd
     besoin = {"forums": (0, 0), "sujets": (0, 1), "lire": (1, 1), "poster": (2, 3), "repondre": (1, 2),
               "modifier": (1, 2), "titre": (2, 2), "deplacer": (2, 2), "supprimer-message": (1, 1),
-              "supprimer-sujet": (1, 1)}
+              "supprimer-sujet": (1, 1), "envoyer": (2, 3), "courriers": (0, 1)}
     if cmd not in besoin:
         p.print_help()
         sys.exit(2)
     if not besoin[cmd][0] <= len(a) <= besoin[cmd][1]:
         sys.exit(f"{cmd} : mauvais nombre d'arguments (voir --help)")
 
-    if cmd in ("poster", "repondre", "modifier"):
-        fichier = a[2] if cmd == "poster" and len(a) > 2 else a[1] if cmd != "poster" and len(a) > 1 else None
+    if cmd == "courriers" and a and not a[0].isdigit():
+        sys.exit("courriers : N est un nombre")
+    if cmd in ("poster", "repondre", "modifier", "envoyer"):
+        a2 = cmd in ("poster", "envoyer")               # deux arguments avant le FICHIER
+        fichier = a[2] if a2 and len(a) > 2 else a[1] if not a2 and len(a) > 1 else None
         initial = ""
         if cmd == "modifier":
             r = appeler(o, "texte", a[0])
@@ -285,7 +310,7 @@ def main() -> None:
             sys.exit("texte vide : rien n'est fait")
         if cmd == "modifier" and texte.strip() == initial.strip():
             sys.exit("texte inchangé : rien n'est fait")
-        a = (a[:2] if cmd == "poster" else a[:1]) + [texte]
+        a = (a[:2] if a2 else a[:1]) + [texte]
     elif cmd.startswith("supprimer") and not o.oui:
         r = appeler(o, "decrire-" + cmd.split("-")[1], a[0])
         if "erreur" in r:

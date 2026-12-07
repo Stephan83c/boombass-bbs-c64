@@ -191,6 +191,10 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   pseudo : le socket s'ouvre avant le LOGIN), version ajoutée à `nouveau compte`, et `sujet N par X (forum F)` /
   `reponse N par X (sujet S)` (numéros seulement, ni titre ni texte ; test qui le vérifie). Déployé (`aa46549`), vu :
   `login ... Stephan v1.2`.
+- 2026-12-07 : `deploy/forum.py envoyer PSEUDO "objet" [FICHIER]` (courrier privé, même nettoyage que les messages,
+  objet de 1 à 30 caractères, pseudo sans tenir compte de la casse) et `courriers [N]` (reçus par `--auteur`, sans
+  les marquer lus). Le destinataire connecté n'a pas de `NOTE` (autre processus) : il voit le non-lu au menu.
+  Essayé sur une copie de la base.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
