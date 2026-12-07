@@ -197,7 +197,9 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   l'utilisateur ne veut rien dans la mémoire du jukebox (pas de v2.1).
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
-- À chaque release du client : mettre `~/bbs/data/version.txt` à la nouvelle version.
+- À chaque release du client : mettre `~/bbs/data/version.txt` à la nouvelle version, et remplacer `bbs.prg` dans les
+  téléchargements (`deploy/fichier.sh bbs.prg "BBS client vX.Y (boombass)" bbs.prg`, ajouté en v1.2 le 2026-12-07 à la
+  demande de diskonnect).
 - Coupures des membres : lire les causes dans le journal (`journalctl --user -u bbs | grep deconnexion`).
 - Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
   qu'on reste sur l'écran (client seul, `WHO` existe déjà). Demandé pour plus tard (2026-12-03).
