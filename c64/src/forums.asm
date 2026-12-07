@@ -862,6 +862,7 @@ ask_field: {
         sty     ed_max
         lda     #0
         sta     ed_mask
+        :help("RETURN next   STOP cancel")   // plus court que l'aide de te_edit, qui la recouvre
         :ink(YELLOW)
         jmp     input_field
 }

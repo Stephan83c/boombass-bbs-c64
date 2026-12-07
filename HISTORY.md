@@ -141,6 +141,15 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   (raccourcis). Lancement direct des gros programmes (chargeur qui lit la carte par blocs) proposé, non retenu pour
   l'instant. Essayé sur le C64U par l'utilisateur ; `bbs.prg` de la release v1.0 remplacé (16 134 octets, relu
   identique ; version laissée à 1.0, le tag ne bouge pas).
+- 2026-12-07 : premier retour de Lemon64 (diskonnect) : chargement rapide, mais il ne trouvait pas comment passer du
+  titre au corps du message (clavier du C64U en mode joystick), puis a été déconnecté en écrivant. **Aide** : la saisie
+  sur une ligne (`ask_field` : titre d'un sujet, « To: » et « Subject: » d'un courrier) gardait la ligne d'aide de
+  l'écran précédent ; elle affiche maintenant « RETURN next   STOP cancel » (plus courte que celle de l'éditeur, qui
+  la recouvre). Vu sur le C64U. **Déconnexion** : pas l'inactivité du serveur. Éditeur de réponse ouvert 7 min 17 s
+  sans rien toucher sur le BBS en ligne : connexion gardée par le PING (une seule déconnexion au journal, le Log off).
+  Au journal, sa séance de 02:23 coupée à 02:30, reconnexion automatique 2 s plus tard, sujet posté à 02:35. Cause
+  inconnue (son réseau ?) ; le journal du serveur ne dit pas pourquoi une connexion se ferme. Client non publié (la
+  release v1.0 n'est pas remplacée).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
@@ -148,6 +157,9 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
 - Libellé du chat « F1 room » → « F1 next room » (proposé, à la prochaine version du client).
+- Aide « RETURN next » des champs sur une ligne : faite (2026-12-07), à publier avec le prochain client.
+- Journal du serveur : noter la cause d'une déconnexion (inactivité, fermeture par le client, erreur réseau) pour
+  comprendre les coupures signalées (proposé le 2026-12-07).
 - Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
   qu'on reste sur l'écran (client seul, `WHO` existe déjà). Demandé pour plus tard (2026-12-03).
 - Prochaine release : contiendra `LICENSE` ; à faire aussi pour tout changement du client (la v1.0 ne change pas pour
