@@ -343,3 +343,37 @@ async def test_avis_version(bbs, tmp_path):
     await connecte(c)
     await c.cmd("PING")
     assert c.pousses == ["NOTE| Now Mail is faster"]
+
+
+async def test_journal_deconnexion(bbs, caplog):
+    import logging
+    caplog.set_level(logging.INFO, logger="bbs")
+
+    async def ligne_de(nick):
+        for _ in range(100):
+            for r in caplog.records:
+                m = r.getMessage()
+                if m.startswith("deconnexion") and f" {nick} " in m:
+                    caplog.records.remove(r)
+                    return m
+            await asyncio.sleep(0.02)
+        raise AssertionError(f"pas de deconnexion pour {nick}")
+
+    a = await bbs()
+    await a.cmd("HELLO|BBSC64|1.2\x1b[31m")           # caractères de contrôle retirés du journal
+    assert (await a.cmd("REGISTER|alice|motdepasse1"))[0] == "OK|alice"
+    await a.cmd("PING")
+    a.w.close()
+    m = await ligne_de("alice")
+    assert "v1.231m (fermee par le client ; derniere commande PING il y a" in m
+    assert "motdepasse1" not in caplog.text
+
+    b = await bbs()
+    await b.cmd("HELLO|BBSC64|1.1")
+    await b.cmd("LOGIN|alice|motdepasse1")
+    c = await bbs()
+    await c.cmd("LOGIN|alice|motdepasse1")
+    assert "(connecte ailleurs ; derniere commande LOGIN" in await ligne_de("alice")
+    c.envoyer("QUIT")
+    assert "v? (QUIT ;" in await ligne_de("alice")
+    assert "motdepasse1" not in caplog.text

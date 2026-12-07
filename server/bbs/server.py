@@ -208,18 +208,20 @@ class Hub:
         self.connexions_ip.ajouter(ip)
         meme_ip = [s for s in self.sessions if s.ip == ip]
         if len(meme_ip) >= self.r.par_ip:
-            meme_ip[0].fermer(rst=True)
+            meme_ip[0].fermer(rst=True, cause="trop de connexions de cette IP")
         s = Session(self, ip, writer)
         self.sessions.append(s)
         log.info("connexion %s", ip)
         try:
             await s.boucle(reader)
-        except (ConnectionError, asyncio.IncompleteReadError):
-            pass
+        except ConnectionResetError:
+            s.noter("RST du client")
+        except (ConnectionError, asyncio.IncompleteReadError) as e:
+            s.noter(type(e).__name__)
         finally:
             self.oublier(s)
             s.fermer(rst=not s.ferme_proprement)
-            log.info("deconnexion %s %s", ip, s.compte.nick if s.compte else "-")
+            log.info("deconnexion %s %s %s", ip, s.compte.nick if s.compte else "-", s.bilan())
 
     def oublier(self, s: Session) -> None:
         if s in self.sessions:
@@ -252,6 +254,20 @@ class Session:
         self.ferme = False
         self.ferme_proprement = False
         self.version = ""                            # version annoncée par HELLO
+        self.cause: str | None = None                # pourquoi la session s'est fermée (journal)
+        self.debut = self.recu = time.monotonic()    # début, dernière ligne reçue
+        self.derniere_cmd = "-"                      # nom seulement : jamais les paramètres (mots de passe)
+
+    def noter(self, cause: str) -> None:
+        if self.cause is None:
+            self.cause = cause
+
+    def bilan(self) -> str:
+        """Pour la ligne « deconnexion » du journal."""
+        now = time.monotonic()
+        version = "".join(c for c in self.version if c.isalnum() or c in ".-")[:16] or "?"
+        return (f"v{version} ({self.cause or '?'} ; derniere commande {self.derniere_cmd} il y a "
+                f"{now - self.recu:.0f} s ; {now - self.debut:.0f} s en tout)")
 
     # --- envoi -------------------------------------------------------------
     def pousser(self, lignes: list[str]) -> None:
@@ -262,7 +278,7 @@ class Session:
         if self.w.transport.get_write_buffer_size() > TAMPON_MAX:
             log.info("client qui ne lit plus %s", self.ip)
             self.hub.oublier(self)
-            self.fermer(rst=True)
+            self.fermer(rst=True, cause="ne lit plus (tampon plein)")
 
     async def vider(self) -> bool:
         """Attend que le client ait lu ; False s'il ne lit plus."""
@@ -272,7 +288,9 @@ class Session:
         except asyncio.TimeoutError:
             return False
 
-    def fermer(self, rst: bool) -> None:
+    def fermer(self, rst: bool, cause: str | None = None) -> None:
+        if cause:
+            self.noter(cause)
         if self.ferme:
             return
         self.ferme = True
@@ -288,11 +306,16 @@ class Session:
             try:
                 brut = await asyncio.wait_for(reader.readline(), delai)
             except asyncio.TimeoutError:
+                self.noter(f"aucune commande en {delai:.0f} s" if delai == self.hub.r.premiere_commande
+                           and self.derniere_cmd == "-" else f"inactivite {delai:.0f} s")
                 return
             except ValueError:             # ligne au-delà de la limite du StreamReader
+                self.noter("ligne trop longue")
                 return
             if not brut:
+                self.noter("fermee par le client")
                 return
+            self.recu = time.monotonic()
             delai = self.hub.r.inactivite
             if len(brut) > LIGNE_MAX:
                 self.pousser(erreur("TOOLONG", "line too long"))
@@ -303,12 +326,15 @@ class Session:
                 return
             self.pousser(reponse)
             if not await self.vider():
+                self.noter(f"ne lit plus ({DELAI_ENVOI:.0f} s)")
                 return
 
     async def traiter(self, ligne: str) -> list[str]:
         champs = ligne.split("|")
         cmd = champs[0].upper()
         args = champs[1:]
+        if cmd.isalpha() and len(cmd) <= 8:
+            self.derniere_cmd = cmd
 
         if self.texte_en_cours is not None:
             return self.ligne_de_texte(cmd, ligne)
@@ -386,7 +412,7 @@ class Session:
         await self.vider()
         self.ferme_proprement = True
         self.hub.oublier(self)
-        self.fermer(rst=False)
+        self.fermer(rst=False, cause="QUIT")
         return []
 
     async def c_register(self, args):
@@ -430,7 +456,7 @@ class Session:
         if ancienne and ancienne is not self:
             ancienne.pousser(["BYE|LOGGED IN ELSEWHERE"])
             self.hub.oublier(ancienne)
-            ancienne.fermer(rst=True)
+            ancienne.fermer(rst=True, cause="connecte ailleurs")
         self.compte = compte
         self.hub.base.noter_connexion(compte.id)
         return [f"OK|{compte.nick}|{self.hub.base.non_lus(compte.id)}"] + self.hub.avis_version(self.version)
