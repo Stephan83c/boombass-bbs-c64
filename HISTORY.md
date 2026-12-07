@@ -187,6 +187,10 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   identique ; le tag ne bouge pas, ses sources n'ont donc pas ce changement).
 - 2026-12-07 : réponse de bienvenue à joef dans son sujet « test » (message 9, par `deploy/forum.py`).
 - 2026-12-07 : réponse à bigbee99 dans « SID Jukebox v2.0: SID radio » (merci, compositeurs à chercher avec S).
+- 2026-12-07 : journal : `login IP pseudo vVERSION` à chaque connexion à un compte (la ligne `connexion` n'a pas de
+  pseudo : le socket s'ouvre avant le LOGIN), version ajoutée à `nouveau compte`, et `sujet N par X (forum F)` /
+  `reponse N par X (sujet S)` (numéros seulement, ni titre ni texte ; test qui le vérifie). Déployé (`aa46549`), vu :
+  `login ... Stephan v1.2`.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
