@@ -453,8 +453,36 @@ msg:    :ink(YELLOW)
 !:      jmp     reconnect
 }
 
+// Une commande UCI a dépassé son délai (uci_bloquee). Souvent l'Ultimate n'était qu'en retard (vu au redémarrage du
+// serveur) : on attend son retour au repos ($DF1C = $00, $DF1D = $C9), 30 s au plus, puis on se reconnecte sans toucher
+// à l'ancien socket. Arrêt définitif seulement si elle reste occupée ($15 = vraiment bloquée : couper le courant) ou
+// après FRZ_MAX blocages sans passer par le menu.
+        .const FRZ_MAX = 5
 frozen: {
+        lda     #1                  // ancien socket : on n'y touche plus
+        sta     dead
+        inc     frz
+        lda     frz
+        cmp     #FRZ_MAX + 1
+        bcs     stop
         jsr     title_screen
+        :ink(YELLOW)
+        :at(1, 13)
+        :print("The Ultimate is busy. Please wait...")
+        :tstart(t_frz)
+l:      jsr     anim
+        lda     UCI_CTRL
+        bne     !+
+        lda     UCI_CMD
+        cmp     #$C9
+        beq     idle
+!:      :tover(t_frz, 30 * T_SEC)
+        bcc     l
+        jmp     stop
+idle:   lda     #0
+        sta     uci_bloquee
+        jmp     connection_lost     // « Connection lost. Reconnecting... », délais habituels
+stop:   jsr     title_screen
         :ink(LIGHTRED)
         :at(1, 13)
         :print("The Ultimate no longer answers.")
@@ -853,6 +881,7 @@ menu: {
         txs
         lda     #0                  // connexion rétablie : délai de reconnexion remis à 3 s
         sta     fails
+        sta     frz                 // et compte des blocages de l'Ultimate remis à zéro
         lda     #0
         sta     in_chat
         jsr     header              // titre géant en haut, comme l'accueil
@@ -1295,6 +1324,8 @@ r_sid:  .text "sid"
 // ---------------------------------------------------------------- variables de l'interface
 note_row: .byte NOTE_MENU
 fails:   .byte 0
+frz:     .byte 0                 // blocages de l'Ultimate depuis le dernier passage au menu
+t_frz:   .word 0
 backoff: .byte 3 * T_SEC, 10 * T_SEC
 auto_try: .byte 0
 login_map: .text "LRQX"

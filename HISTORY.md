@@ -161,6 +161,14 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   rien. **Bug vu au déploiement** : le C64U connecté a affiché « The Ultimate no longer answers » (arrêt définitif)
   alors que l'UCI était au repos quelques secondes après : une seule commande UCI hors délai suffit (même défaut que
   SDR_C64, `BaseC64/bugs.md`). Correction à faire dans le client : réessayer plusieurs fois avant d'abandonner.
+- 2026-12-07 : **correction du blocage UCI** (client, pour la v1.2) : `frozen` n'arrête plus tout. Il oublie l'ancien
+  socket (`dead` = 1, on n'y touche plus), affiche « The Ultimate is busy. Please wait... », attend le repos de l'UCI
+  (`$DF1C` = `$00` et `$DF1D` = `$C9`, 30 s au plus) puis passe par « Connection lost. Reconnecting... ». Écran
+  d'arrêt seulement si l'UCI reste occupée 30 s ou après 5 blocages sans repasser par le menu (`frz`, remis à 0 au
+  menu). Essais sur le C64U : 4 redémarrages du serveur connecté, reconnexion en 4-5 s (retard de l'Ultimate pas
+  reproduit) ; dépassement forcé (limite de `net_read` mise à 0 une seconde dans la mémoire du C64) : menu revenu en
+  2 s, l'ancienne séance coupée par le serveur à la connexion suivante (RST) ; `frz` forcé à 5 puis un dépassement :
+  écran d'arrêt.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
@@ -168,8 +176,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
 - Libellé du chat « F1 room » → « F1 next room » (proposé, à la prochaine version du client).
-- Client : sur `uci_bloquee`, réessayer (plusieurs échecs de suite avant l'écran « switch it off ») ; vu au redémarrage
-  du serveur (2026-12-07).
+- Release v1.2 : aide « RETURN next » déjà en v1.1 ; contiendra la reprise après blocage UCI (faite le 2026-12-07) et
+  peut-être « F1 next room ». Mettre alors `version.txt` à 1.2 sur le VPS.
 - Journal du serveur : noter la cause d'une déconnexion (inactivité, fermeture par le client, erreur réseau) pour
   comprendre les coupures signalées (proposé le 2026-12-07).
 - Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
