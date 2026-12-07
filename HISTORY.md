@@ -195,6 +195,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   objet de 1 à 30 caractères, pseudo sans tenir compte de la casse) et `courriers [N]` (reçus par `--auteur`, sans
   les marquer lus). Le destinataire connecté n'a pas de `NOTE` (autre processus) : il voit le non-lu au menu.
   Essayé sur une copie de la base.
+- 2026-12-07 : courrier 3 à diskonnect (« Re: updated version » : le client est dans les téléchargements), premier
+  envoi par `deploy/forum.py envoyer` ; réponse dans le sujet 6 « test » à arnuph1s et diskonnect (message 13).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
