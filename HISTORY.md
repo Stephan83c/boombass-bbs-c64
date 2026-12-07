@@ -174,6 +174,13 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   les clients 1.0 et 1.1 voient « New client v1.2: see GitHub releases » après la connexion.
 - 2026-12-07 : réponse de Stephan au sujet « Zombie Apocolypse » de diskonnect (message 8, par `deploy/forum.py`) :
   bravo, merci pour le premier sujet d'un membre, excuses pour la coupure, client v1.2 et aide du titre.
+- 2026-12-07 : nouveau membre **joef** (sujet « test » dans General). Ses séances montrent aussi des coupures (12:37 nouvelle
+  connexion alors que le serveur gardait l'ancienne, 12:39 coupure et reconnexion 7 s après) ; le C64U de l'utilisateur
+  aussi à 12:47. **Journal des déconnexions** (`70b804d`, déployé) : `deconnexion IP pseudo vVERSION (cause ; derniere
+  commande CMD il y a N s ; N s en tout)`. Causes : fermee par le client, RST du client, inactivite 300 s, aucune
+  commande en 20 s, QUIT, connecte ailleurs, trop de connexions de cette IP, ne lit plus, ligne trop longue. Seul le nom
+  de la commande est noté (LOGIN et REGISTER portent le mot de passe ; test qui le vérifie). Version nettoyée
+  (lettres, chiffres, `.` et `-`). Vu en vrai : `Stephan v1.2 (QUIT ; ...)`.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
@@ -181,8 +188,7 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
 - À chaque release du client : mettre `~/bbs/data/version.txt` à la nouvelle version.
-- Journal du serveur : noter la cause d'une déconnexion (inactivité, fermeture par le client, erreur réseau) pour
-  comprendre les coupures signalées (proposé le 2026-12-07).
+- Coupures des membres : lire les causes dans le journal (`journalctl --user -u bbs | grep deconnexion`).
 - Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
   qu'on reste sur l'écran (client seul, `WHO` existe déjà). Demandé pour plus tard (2026-12-03).
 - Prochaine release : à faire pour tout changement du client (v1.1 publiée le 2026-12-07).
