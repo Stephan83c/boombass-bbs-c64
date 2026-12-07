@@ -185,6 +185,7 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   écrans intérieurs) : ces deux écrans effaçaient l'en-tête pour le grand logo, la version n'y a jamais été (même en
   v1.0). Vu sur le C64U (captures de l'accueil et du menu). `bbs.prg` de la release v1.2 remplacé (16 324 octets, relu
   identique ; le tag ne bouge pas, ses sources n'ont donc pas ce changement).
+- 2026-12-07 : réponse de bienvenue à joef dans son sujet « test » (message 9, par `deploy/forum.py`).
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
