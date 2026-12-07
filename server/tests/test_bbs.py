@@ -316,3 +316,30 @@ async def test_client_qui_ne_lit_plus(bbs, monkeypatch):
         assert not any(x.compte and x.compte.nick == "zombie" for x in bbs.hub.sessions)
     finally:
         s.close()
+
+
+async def test_avis_version(bbs, tmp_path):
+    def connecte(c):
+        return c.cmd("LOGIN|alice|secret")
+    a = await bbs("alice")                            # pas de version.txt : rien
+    assert not a.pousses
+    (tmp_path / "version.txt").write_text("1.10\n")
+    for version, avis in (("1.0", True), ("1.9", True), ("1.10", False), ("2.0", False), ("0.1-DEV", False),
+                          ("", False)):
+        c = await bbs()
+        await c.cmd(f"HELLO|BBSC64|{version}")
+        assert (await connecte(c))[0] == "OK|alice|0"
+        assert (await c.cmd("PING")) == ["PONG"]     # la NOTE arrive juste après le OK
+        assert c.pousses == (["NOTE|New client v1.10: see GitHub releases"] if avis else []), version
+    (tmp_path / "version.txt").write_text("1.10\nGet v1.10 in Downloads, R to run it\n")
+    c = await bbs()
+    await c.cmd("HELLO|BBSC64|1.1")
+    assert (await c.cmd("REGISTER|bob|secret")) == ["OK|bob"]
+    await c.cmd("PING")
+    assert c.pousses == ["NOTE|Get v1.10 in Downloads, R to run it"]
+    (tmp_path / "version.txt").write_text("1.2\nNow Mail is faster\n")   # 5e caractère « M » : décalé
+    c = await bbs()
+    await c.cmd("HELLO|BBSC64|1.1")
+    await connecte(c)
+    await c.cmd("PING")
+    assert c.pousses == ["NOTE| Now Mail is faster"]

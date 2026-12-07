@@ -43,7 +43,7 @@ DELAI_ENVOI = 120.0         # secondes pour vider le tampon (un GET de 64 Ko pre
 @dataclass
 class Reglages:
     db: str = "bbs.db"
-    dossier: str = "."               # banned_ips.txt, banned_words.txt, files/
+    dossier: str = "."               # banned_ips.txt, banned_words.txt, version.txt, files/
     premiere_commande: float = 20.0
     inactivite: float = 300.0
     par_ip: int = 6
@@ -103,6 +103,14 @@ def lire_liste(chemin: str) -> list[str]:
             return [l.strip() for l in f if l.strip() and not l.startswith("#")]
     except FileNotFoundError:
         return []
+
+
+def version_num(texte: str) -> tuple[int, ...] | None:
+    """« 1.10 » → (1, 10) ; None si ce n'est pas une version de release (« 0.1-DEV », vide…)."""
+    morceaux = texte.split(".")
+    if not 1 <= len(morceaux) <= 4 or not all(m.isdigit() and len(m) <= 4 for m in morceaux):
+        return None
+    return tuple(int(m) for m in morceaux)
 
 
 def couper_rst(writer: asyncio.StreamWriter) -> None:
@@ -174,6 +182,22 @@ class Hub:
     def texte(self, t: str) -> str:
         return censurer(nettoyer(t), self.mots_bannis())
 
+    def avis_version(self, version_client: str) -> list[str]:
+        """NOTE à pousser après la connexion si le client est plus ancien que la version de version.txt.
+
+        version.txt : 1re ligne = dernière version du client (« 1.2 »), 2e ligne facultative = le message.
+        """
+        lignes = lire_liste(self.chemin("version.txt"))
+        derniere = version_num(lignes[0]) if lignes else None
+        client = version_num(version_client)
+        if derniere is None or client is None or client >= derniere:
+            return []
+        texte = nettoyer(lignes[1]) if len(lignes) > 1 else ""
+        texte = (texte or f"New client v{lignes[0]}: see GitHub releases")[:LARGEUR]
+        if texte[4:5] == "M":       # « NOTE|xxxxM » : le client v1.x le prendrait pour un courrier (NEW MAIL)
+            texte = " " + texte[:LARGEUR - 1]
+        return [f"NOTE|{texte}"]
+
     # --- connexions --------------------------------------------------------
     async def connexion(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         ip = (writer.get_extra_info("peername") or ("?",))[0]
@@ -227,6 +251,7 @@ class Session:
         self.chat = Seau(1.0, 5)
         self.ferme = False
         self.ferme_proprement = False
+        self.version = ""                            # version annoncée par HELLO
 
     # --- envoi -------------------------------------------------------------
     def pousser(self, lignes: list[str]) -> None:
@@ -350,6 +375,7 @@ class Session:
 
     # --- connexion au compte -----------------------------------------------
     async def c_hello(self, args):
+        self.version = args[1][:16] if len(args) > 1 else ""
         return [f"OK|{NOM_BBS}|{PROTO}|{len(self.hub.en_ligne())}"]
 
     async def c_ping(self, args):
@@ -382,7 +408,7 @@ class Session:
             return erreur("TAKEN", "nick already taken")
         self.compte = compte
         log.info("nouveau compte %s (%s)", nick, self.ip)
-        return [f"OK|{compte.nick}"]
+        return [f"OK|{compte.nick}"] + self.hub.avis_version(self.version)
 
     async def c_login(self, args):
         nick, mdp = args[0], args[1]
@@ -407,7 +433,7 @@ class Session:
             ancienne.fermer(rst=True)
         self.compte = compte
         self.hub.base.noter_connexion(compte.id)
-        return [f"OK|{compte.nick}|{self.hub.base.non_lus(compte.id)}"]
+        return [f"OK|{compte.nick}|{self.hub.base.non_lus(compte.id)}"] + self.hub.avis_version(self.version)
 
     # --- forums ------------------------------------------------------------
     async def c_forums(self, args):

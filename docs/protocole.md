@@ -107,7 +107,7 @@ du serveur, index `files/index.txt` : `nom|description` par ligne). Noms : 1-16 
 | Ligne | Sens |
 |---|---|
 | `CHAT|pseudo|texte` | phrase dans la salle où l'on est |
-| `NOTE|texte` | notification à afficher dans la barre d'état |
+| `NOTE|texte` | notification à afficher dans la barre d'état (38 caractères). Juste après le `OK` de `LOGIN` ou `REGISTER`, si la version du `HELLO` est plus ancienne que celle de `version.txt` : avis de nouvelle version. Un texte dont le 5e caractère est `M` est compté comme un courrier par le client v1.x (`NEW MAIL`) : le serveur le décale d'une espace |
 | `BYE|raison` | le serveur va fermer la connexion (ne plus rien écrire, ne pas fermer le socket) |
 
 ## Délais et limites anti-abus (serveur)
@@ -122,3 +122,6 @@ du serveur, index `files/index.txt` : `nom|description` par ligne). Noms : 1-16 
 - 3 créations de compte par IP et par 24 h ; 5 échecs de connexion par IP par 10 min (une tentative compte dès
   son début) ; 2 calculs scrypt à la fois sur tout le serveur.
 - `banned_ips.txt`, `banned_words.txt` (mots remplacés par des `*`).
+- `version.txt` (facultatif) : 1re ligne, dernière version du client (`1.2`) ; 2e ligne facultative, le message (sinon
+  « New client v1.2: see GitHub releases »). Relu à chaque connexion ; une version non numérique (`0.1-DEV`) n'est
+  jamais avertie.

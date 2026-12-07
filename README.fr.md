@@ -77,6 +77,8 @@ python3 -m bbs --port 6480 --db bbs.db --dir data
   sujets et messages sur un serveur joint par SSH, avec le nettoyage du serveur (alphabet du C64, 38 colonnes) ;
   `deploy/forum.py --help`.
 - `data/banned_ips.txt`, `data/banned_words.txt` : une entrée par ligne (les mots bannis sont remplacés par des `*`).
+- `data/version.txt` (facultatif) : dernière version du client en 1re ligne (`1.2`), message facultatif en 2e ; les
+  clients plus anciens le voient dans la barre d'état après la connexion.
 - Limites anti-abus (connexions par IP, commandes par minute, comptes par IP et par jour, échecs de connexion,
   messages par heure, clients qui ne lisent plus) : `Reglages` dans `server/bbs/server.py`, détaillées dans le
   protocole.
