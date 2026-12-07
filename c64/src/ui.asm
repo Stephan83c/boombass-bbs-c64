@@ -1053,7 +1053,7 @@ lj12:
         jsr     rainbow_line
         :ink(GRAY2)
         :at(1, NOTE_CHAT)
-        :print(" F1 room  F7 back ")
+        :print(" F1 next room  F7 back ")
         lda     #NOTE_CHAT
         sta     note_row
         :ink(BLACK)                 // lignes 23-24 : saisie (sans le filet du bas)

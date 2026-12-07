@@ -169,15 +169,16 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   reproduit) ; dépassement forcé (limite de `net_read` mise à 0 une seconde dans la mémoire du C64) : menu revenu en
   2 s, l'ancienne séance coupée par le serveur à la connexion suivante (RST) ; `frz` forcé à 5 puis un dépassement :
   écran d'arrêt.
+- 2026-12-07 : **release v1.2** (tag `v1.2`) : reprise après blocage UCI et libellé du chat « F1 next room  F7 back ».
+  Essayée sur le C64U (en-tête « v1.2 », F1 de #lobby à #c64, F7 retour au menu). `version.txt` du VPS passé à 1.2 :
+  les clients 1.0 et 1.1 voient « New client v1.2: see GitHub releases » après la connexion.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
   l'utilisateur ne veut rien dans la mémoire du jukebox (pas de v2.1).
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
-- Libellé du chat « F1 room » → « F1 next room » (proposé, à la prochaine version du client).
-- Release v1.2 : aide « RETURN next » déjà en v1.1 ; contiendra la reprise après blocage UCI (faite le 2026-12-07) et
-  peut-être « F1 next room ». Mettre alors `version.txt` à 1.2 sur le VPS.
+- À chaque release du client : mettre `~/bbs/data/version.txt` à la nouvelle version.
 - Journal du serveur : noter la cause d'une déconnexion (inactivité, fermeture par le client, erreur réseau) pour
   comprendre les coupures signalées (proposé le 2026-12-07).
 - Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
