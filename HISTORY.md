@@ -152,6 +152,15 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - 2026-12-07 : **release v1.1** (tag `v1.1`) : client passé en 1.1 (`VERSION` du Makefile), essayé sur le C64U (connexion,
   en-tête « v1.1 »). Contient `/USB0`, les messages de R et l'aide « RETURN next » (les deux premiers étaient déjà
   dans le `bbs.prg` remplacé de la v1.0), et `LICENSE` dans les sources. Le serveur ne regarde pas la version.
+- 2026-12-07 : **avis de nouvelle version** (`e5ca587`, serveur seul) : le serveur garde la version du `HELLO` et, juste
+  après le `OK` de `LOGIN`/`REGISTER`, pousse `NOTE|...` si elle est plus ancienne que `data/version.txt` (1re ligne la
+  version, 2e ligne facultative le message, sinon « New client v1.1: see GitHub releases » ; relu à chaque connexion ;
+  `0.1-DEV` jamais averti). Marche donc avec les clients déjà publiés. Piège : le client compte comme courrier toute
+  NOTE dont le 5e caractère est `M` (`NEW MAIL`), le serveur décale un tel texte d'une espace. Déployé, `version.txt` =
+  1.1 ; vu sur le C64U : un client compilé en 1.0 affiche l'avis dans la barre du menu (« No new mail » juste), le 1.1
+  rien. **Bug vu au déploiement** : le C64U connecté a affiché « The Ultimate no longer answers » (arrêt définitif)
+  alors que l'UCI était au repos quelques secondes après : une seule commande UCI hors délai suffit (même défaut que
+  SDR_C64, `BaseC64/bugs.md`). Correction à faire dans le client : réessayer plusieurs fois avant d'abandonner.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
@@ -159,6 +168,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - ~~Relecture sécurité ; mise en ligne ; dépôt GitHub et release v1.0~~ (faits le 2026-12-03).
 - Captures du menu, d'un forum et du chat pour le README, quand il y aura de la vie sur le BBS (il faut un compte).
 - Libellé du chat « F1 room » → « F1 next room » (proposé, à la prochaine version du client).
+- Client : sur `uci_bloquee`, réessayer (plusieurs échecs de suite avant l'écran « switch it off ») ; vu au redémarrage
+  du serveur (2026-12-07).
 - Journal du serveur : noter la cause d'une déconnexion (inactivité, fermeture par le client, erreur réseau) pour
   comprendre les coupures signalées (proposé le 2026-12-07).
 - Who's online en temps réel : la liste est lue une fois à l'ouverture ; la redemander toutes les 5 à 10 s tant
