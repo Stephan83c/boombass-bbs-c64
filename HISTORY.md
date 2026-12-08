@@ -203,6 +203,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   le PC apparaît puis disparaît sans toucher au C64, 75 s sur l'écran sans coupure, touche = retour au menu, UCI au
   repos (`00 c9`) après Quit. `version.txt` du VPS à 1.3, `bbs.prg` des téléchargements remplacé.
 - 2026-12-07 : annonce de la v1.3 dans General (sujet 7 « BBS client v1.3 is out », message 14).
+- 2026-12-08 : sujet 8 « Help keep this BBS alive! » dans General (message 15) : BBS expérimental et en
+  développement, appel à poster, au chat, aux courriers, aux rapports de bugs et aux suggestions.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
