@@ -110,8 +110,6 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   au seul jukebox. Rappel donné : R ne lance que les programmes d'un seul fichier de 28 Ko au plus.
 - Lien `~/bbs-fichier.sh` → `deploy/fichier.sh` dans le home de l'utilisateur (lien plutôt que copie : suit les mises
   à jour du dépôt ; à refaire si le dossier du projet est déplacé). Essayé depuis le home (`--liste`).
-- Annonce Discord rédigée (version longue, puis message court choisi par l'utilisateur : client rapide, chat, forums,
-  courrier, téléchargement et lancement, lien vers la dernière release).
 - Question « F1 room ? » : dans le chat, F1 passe au salon suivant (lobby → c64 → sid). Libellé jugé peu parlant :
   « F1 next room » proposé pour la prochaine version du client.
 - Question « ça marche en telnet ? » : non, le serveur ne parle que le protocole du client maison. Accès telnet
@@ -125,15 +123,9 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 
 - 2026-12-05 : `belotelan.prg` des téléchargements remplacé par BELOTE LAN C64 v2.1 (46 528 octets, relu identique ;
   description « Belote-GameCard online v2.1 »), par `deploy/fichier.sh`.
-- 2026-12-05 : premier sujet du BBS, annonce de BELOTE LAN C64 v2.1 dans le forum Commodore 64, au nom de
-  Stephan, écrit dans la base par `Base.nouveau_sujet` (même nettoyage et coupure à 38 colonnes que le serveur).
 - 2026-12-05 : outil d'édition des forums pour le sysop, `deploy/forum.py` (lister, lire, poster, répondre, modifier
   dans l'éditeur, renommer, déplacer, effacer), par SSH comme `fichier.sh` ; texte passé par `bbs.texte` du VPS. Essayé
   sur une base locale, puis en lecture sur le VPS.
-- 2026-12-05 : annonce du BBS pour le forum de Lemon64 rédigée (anglais, BBCode) : client 6502 qui dessine lui-même
-  l'interface, forums, courrier, chat, téléchargements avec R, connexion en 3 étapes, Ultimate-II+ pas encore essayé,
-  mot de passe en clair, lien vers la release et le dépôt. Capture de l'accueil en `[img]` (raw GitHub). Seulement le
-  BBS, sans la belote, à la demande de l'utilisateur ; c'est lui qui poste.
 - 2026-12-05 : **R** sur la belote (46 528 octets) disait « Not on the SD card (download it first) or too big » : R
   ne lance que 28 Ko (`RUN_BUF` $5000-$C000), et ce message unique était lu comme « introuvable ». `load_file` rend
   maintenant `rl_err` : « Not found: download it first. », « Too big to run here (28 KB max). » ou « Can't run this
@@ -172,8 +164,6 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - 2026-12-07 : **release v1.2** (tag `v1.2`) : reprise après blocage UCI et libellé du chat « F1 next room  F7 back ».
   Essayée sur le C64U (en-tête « v1.2 », F1 de #lobby à #c64, F7 retour au menu). `version.txt` du VPS passé à 1.2 :
   les clients 1.0 et 1.1 voient « New client v1.2: see GitHub releases » après la connexion.
-- 2026-12-07 : réponse de Stephan au sujet « Zombie Apocolypse » de diskonnect (message 8, par `deploy/forum.py`) :
-  bravo, merci pour le premier sujet d'un membre, excuses pour la coupure, client v1.2 et aide du titre.
 - 2026-12-07 : nouveau membre **joef** (sujet « test » dans General). Ses séances montrent aussi des coupures (12:37 nouvelle
   connexion alors que le serveur gardait l'ancienne, 12:39 coupure et reconnexion 7 s après) ; le C64U de l'utilisateur
   aussi à 12:47. **Journal des déconnexions** (`70b804d`, déployé) : `deconnexion IP pseudo vVERSION (cause ; derniere
@@ -185,8 +175,6 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   écrans intérieurs) : ces deux écrans effaçaient l'en-tête pour le grand logo, la version n'y a jamais été (même en
   v1.0). Vu sur le C64U (captures de l'accueil et du menu). `bbs.prg` de la release v1.2 remplacé (16 324 octets, relu
   identique ; le tag ne bouge pas, ses sources n'ont donc pas ce changement).
-- 2026-12-07 : réponse de bienvenue à joef dans son sujet « test » (message 9, par `deploy/forum.py`).
-- 2026-12-07 : réponse à bigbee99 dans « SID Jukebox v2.0: SID radio » (merci, compositeurs à chercher avec S).
 - 2026-12-07 : journal : `login IP pseudo vVERSION` à chaque connexion à un compte (la ligne `connexion` n'a pas de
   pseudo : le socket s'ouvre avant le LOGIN), version ajoutée à `nouveau compte`, et `sujet N par X (forum F)` /
   `reponse N par X (sujet S)` (numéros seulement, ni titre ni texte ; test qui le vérifie). Déployé (`aa46549`), vu :
@@ -195,18 +183,11 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
   objet de 1 à 30 caractères, pseudo sans tenir compte de la casse) et `courriers [N]` (reçus par `--auteur`, sans
   les marquer lus). Le destinataire connecté n'a pas de `NOTE` (autre processus) : il voit le non-lu au menu.
   Essayé sur une copie de la base.
-- 2026-12-07 : courrier 3 à diskonnect (« Re: updated version » : le client est dans les téléchargements), premier
-  envoi par `deploy/forum.py envoyer` ; réponse dans le sujet 6 « test » à arnuph1s et diskonnect (message 13).
 - 2026-12-07 : **release v1.3** (tag `v1.3`) : Who's online redemande la liste toutes les 8 s (`WHO_SEC`) tant
   qu'aucune touche n'est tapée (`idle_key_timed`) ; chaque ligne est effacée juste avant d'être réécrite, puis le reste
   sous la liste (pas de clignotement). Essayée sur le C64U contre un serveur local : un second compte connecté depuis
   le PC apparaît puis disparaît sans toucher au C64, 75 s sur l'écran sans coupure, touche = retour au menu, UCI au
   repos (`00 c9`) après Quit. `version.txt` du VPS à 1.3, `bbs.prg` des téléchargements remplacé.
-- 2026-12-07 : annonce de la v1.3 dans General (sujet 7 « BBS client v1.3 is out », message 14).
-- 2026-12-08 : sujet 8 « Help keep this BBS alive! » dans General (message 15) : BBS expérimental et en
-  développement, appel à poster, au chat, aux courriers, aux rapports de bugs et aux suggestions.
-- 2026-12-08 : courrier 5 à diskonnect (« Re: updated version ») : merci, ses idées ont donné l'avis de mise à
-  jour et `bbs.prg` dans les téléchargements, renvoi vers le sujet 8.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,

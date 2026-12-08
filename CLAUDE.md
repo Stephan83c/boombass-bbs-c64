@@ -15,4 +15,6 @@ Règles communes et pièges de l'Ultimate : `~/Projet_C64/BaseC64/` (lire `ultim
 - Forums : `deploy/forum.py` (forums, sujets, lire, poster, repondre, modifier, titre, deplacer, supprimer-message,
   supprimer-sujet, `envoyer` un courrier, `courriers` reçus sans les marquer lus ; auteur Stephan par défaut, `--auteur` ; éditeur Kate `-b`, `BBS_EDITEUR` pour un autre). Envoie son propre code par SSH et utilise `bbs.texte` du
   VPS. Essai local : `--base x.db --app server`. Les numéros de messages effacés peuvent resservir (pas d'AUTOINCREMENT).
+- Com avec les membres (posts, réponses, courriers) : dossier privé `~/Projet_C64/BBS_Com/` (règles, journal,
+  brouillons). Ne plus la noter dans `HISTORY.md`, qui est public.
 - Git : commits avec l'adresse noreply GitHub (config locale du dépôt), jamais l'adresse Gmail.
