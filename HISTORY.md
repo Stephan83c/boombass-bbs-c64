@@ -205,6 +205,8 @@ Le SID Jukebox v2.0 (identique à sa release) est proposé dans les télécharge
 - 2026-12-07 : annonce de la v1.3 dans General (sujet 7 « BBS client v1.3 is out », message 14).
 - 2026-12-08 : sujet 8 « Help keep this BBS alive! » dans General (message 15) : BBS expérimental et en
   développement, appel à poster, au chat, aux courriers, aux rapports de bugs et aux suggestions.
+- 2026-12-08 : courrier 5 à diskonnect (« Re: updated version ») : merci, ses idées ont donné l'avis de mise à
+  jour et `bbs.prg` dans les téléchargements, renvoi vers le sujet 8.
 
 ## Reste à faire (au 2026-12-03)
 - Éditeur du scroller du jukebox dans le BBS (entrée de menu ; point d'entrée local dans `web.py` du jukebox) : proposé,
